@@ -4,7 +4,7 @@ node_modules
 /dist-server/
 /oss-export/
 
-# Runtime data: database, uploads, backups, the generated secret – never commit.
+# Runtime data: database, uploads, backups, the generated secrets – !!never commit!!
 # (Anchored to the repository root: a bare "data" would also hide source folders such as
 # android/app/src/main/java/org/gohigh/android/data.)
 /data/
@@ -41,3 +41,6 @@ signing.properties
 # Private terms for scripts/oss-check.mjs (never commit)
 .oss-denylist
 /perf-data/
+
+# Custom ignores for the project
+/patches/

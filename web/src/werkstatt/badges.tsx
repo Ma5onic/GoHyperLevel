@@ -53,7 +53,7 @@ const tone = (v: string) => (v === 'pass' ? 'ok' : v === 'warn' ? 'warn' : 'bad'
 
 export function Chip({ kind = '', title, children }: { kind?: 'ok' | 'warn' | 'bad' | 'muted' | ''; title?: string; children: ReactNode }) {
   return (
-    <span className={`wk-chip ${kind}`} title={title}>
+    <span className={`wk-badge ${kind}`} title={title}>
       {children}
     </span>
   );

@@ -64,7 +64,7 @@
 .choice label input { position: absolute; left: 10px; top: 12px; }
 .choice label.on { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, var(--panel)); }
 .legal-note { border: 1px solid #f59e0b; background: #fffbeb; color: #78350f; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 8px 0; }
-@media (prefers-color-scheme: dark) { .legal-note { background: #2a1f08; color: #fcd34d; border-color: #92400e; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .legal-note { background: #2a1f08; color: #fcd34d; border-color: #92400e; } }
 [data-theme='dark'] .legal-note { background: #2a1f08; color: #fcd34d; border-color: #92400e; }
 
 /* sequence steps */

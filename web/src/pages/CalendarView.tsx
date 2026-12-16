@@ -260,8 +260,8 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
       if (!box.current?.isConnected) return;
       const k = e.key;
       const views: Record<string, View> = { d: 'day', w: 'week', m: 'month', p: 'team', a: 'agenda' };
-      if (k === 'ArrowLeft' && !el.closest('.cv-ev')) setAnchor((x) => shift(view, x, -1));
-      else if (k === 'ArrowRight' && !el.closest('.cv-ev')) setAnchor((x) => shift(view, x, 1));
+      if (k === 'ArrowLeft' && !el.closest('.calv-ev')) setAnchor((x) => shift(view, x, -1));
+      else if (k === 'ArrowRight' && !el.closest('.calv-ev')) setAnchor((x) => shift(view, x, 1));
       else if (k === 't') setAnchor(todayIn(tz));
       else if (views[k]) setPrefs({ view: views[k] });
       else if (k === 'n') book(view === 'month' || view === 'agenda' ? anchor : anchor, Math.min(23 * 60, (Math.floor(nowW.min / 60) + 1) * 60));
@@ -284,9 +284,9 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
   const VIEW_LABEL: Record<View, string> = { day: t('Tag'), week: t('Woche'), month: t('Monat'), team: t('Team'), agenda: t('Agenda') };
 
   return (
-    <div className="cv" ref={box} data-presence-surface="calendar-view">
-      <div className="cv-bar">
-        <div className="cv-nav">
+    <div className="calv" ref={box} data-presence-surface="calendar-view">
+      <div className="calv-bar">
+        <div className="calv-nav">
           <button type="button" className="btn small secondary" onClick={() => setAnchor(todayIn(tz))} data-tour="calview-today">
             {t('Heute')}
           </button>
@@ -296,18 +296,18 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
           <button type="button" className="icon-btn" onClick={() => setAnchor(shift(view, anchor, 1))} aria-label={t('Weiter')}>
             ›
           </button>
-          <h2 className="cv-title" aria-live="polite">
+          <h2 className="calv-title" aria-live="polite">
             {title}
           </h2>
         </div>
-        <div className="cv-views" role="group" aria-label={t('Ansicht')} data-tour="calview-views">
+        <div className="calv-views" role="group" aria-label={t('Ansicht')} data-tour="calview-views">
           {(['day', 'week', 'month', 'team', 'agenda'] as View[]).map((x) => (
-            <button key={x} type="button" className={`cv-vbtn v-${x}${view === x ? ' on' : ''}`} aria-pressed={view === x} onClick={() => setPrefs({ view: x })}>
+            <button key={x} type="button" className={`calv-vbtn v-${x}${view === x ? ' on' : ''}`} aria-pressed={view === x} onClick={() => setPrefs({ view: x })}>
               {VIEW_LABEL[x]}
             </button>
           ))}
         </div>
-        <div className="cv-actions">
+        <div className="calv-actions">
           <button type="button" className={`btn small secondary${filters ? ' on' : ''}`} aria-expanded={filters} onClick={() => setFilters(!filters)} data-tour="calview-filters">
             {t('Filter & Ebenen')}
             {prefs.calendars.length + prefs.users.length ? ` (${prefs.calendars.length + prefs.users.length})` : ''}
@@ -326,18 +326,18 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
         </div>
       </div>
       {help && (
-        <p className="cv-help muted small">
+        <p className="calv-help muted small">
           {t(
             'Tastatur: ← → blättern · T heute · D Tag · W Woche · M Monat · P Team · A Agenda · N neuer Termin · Tab zu einem Termin, Enter öffnet, Alt+↑/↓ verschiebt um 15 Minuten, Alt+Umschalt+↑/↓ ändert die Länge, Alt+←/→ verschiebt um einen Tag',
           )}
         </p>
       )}
       {filters && (
-        <div className="cv-filters">
+        <div className="calv-filters">
           <fieldset>
             <legend>{t('Kalender')}</legend>
             {cals.map((c) => (
-              <label key={c.id} className="cv-fchip" style={{ ['--ev' as string]: c.color } as React.CSSProperties}>
+              <label key={c.id} className="calv-fchip" style={{ ['--ev' as string]: c.color } as React.CSSProperties}>
                 <input
                   type="checkbox"
                   checked={!prefs.calendars.length || prefs.calendars.includes(c.id)}
@@ -358,7 +358,7 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
             <fieldset>
               <legend>{t('Personen')}</legend>
               {v!.users.map((u) => (
-                <label key={u.id} className="cv-fchip">
+                <label key={u.id} className="calv-fchip">
                   <input type="checkbox" checked={prefs.users.includes(u.id)} onChange={() => setPrefs({ users: toggle(prefs.users, u.id) })} />
                   <span>{u.name}</span>
                 </label>
@@ -368,7 +368,7 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
           <fieldset>
             <legend>{t('Status')}</legend>
             {Object.entries(STATUS).map(([k, [label]]) => (
-              <label key={k} className="cv-fchip">
+              <label key={k} className="calv-fchip">
                 <input type="checkbox" checked={prefs.statuses.includes(k)} onChange={() => setPrefs({ statuses: toggle(prefs.statuses, k) })} />
                 <span>{t(label)}</span>
               </label>
@@ -383,11 +383,11 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
           </fieldset>
         </div>
       )}
-      {browserTz !== tz && <p className="muted small cv-tz">{t('Zeiten in der Zeitzone des Sub-Accounts: {tz}', { tz })}</p>}
+      {browserTz !== tz && <p className="muted small calv-tz">{t('Zeiten in der Zeitzone des Sub-Accounts: {tz}', { tz })}</p>}
       {!v && data.loading ? (
         <Spinner />
       ) : data.error && !v ? (
-        <p className="cv-warn">{data.error}</p>
+        <p className="calv-warn">{data.error}</p>
       ) : !cals.length ? (
         <Empty>{t('Noch kein Kalender – lege unter „Kalender“ einen an.')}</Empty>
       ) : view === 'month' ? (
@@ -429,7 +429,7 @@ export function CalendarView({ calendars: initialCals }: { calendars?: Cal[] }) 
           openTask={openTask}
         />
       )}
-      <button type="button" className="cv-fab" onClick={() => book(anchor < today ? today : anchor, Math.min(23 * 60, (Math.floor(nowW.min / 60) + 1) * 60))} aria-label={t('Termin eintragen')}>
+      <button type="button" className="calv-fab" onClick={() => book(anchor < today ? today : anchor, Math.min(23 * 60, (Math.floor(nowW.min / 60) + 1) * 60))} aria-label={t('Termin eintragen')}>
         +
       </button>
       {open && <ApptDrawer id={open} tz={tz} teamCancel onClose={() => setOpen(null)} onChanged={data.reload} />}

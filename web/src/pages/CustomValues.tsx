@@ -86,11 +86,11 @@ export function CustomValuesSettings() {
         ) : (
           groups.map(([name, list]) => (
             <div key={name || '-'}>
-              {(data.data!.folders.length > 0 || name) && <h3 className="cv-folder">{name || t('Ohne Ordner')}</h3>}
-              <table className="t cv-table">
+              {(data.data!.folders.length > 0 || name) && <h3 className="cval-folder">{name || t('Ohne Ordner')}</h3>}
+              <table className="t cval-table">
                 <tbody>
                   {list.map((v) => (
-                    <tr key={v.id} className={v.needs_value ? 'cv-pending' : undefined}>
+                    <tr key={v.id} className={v.needs_value ? 'cval-pending' : undefined}>
                       <td>
                         <b>{v.name}</b>
                         {v.needs_value && (
@@ -104,7 +104,7 @@ export function CustomValuesSettings() {
                       <td className="mono small">
                         {v.placeholder} <Copy text={v.placeholder} />
                       </td>
-                      <td className="cv-value">{v.value || <span className="muted">{t('(leer)')}</span>}</td>
+                      <td className="cval-value">{v.value || <span className="muted">{t('(leer)')}</span>}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <button className="btn small secondary" onClick={() => setEdit(v)}>
                           {t('Bearbeiten')}
@@ -160,8 +160,8 @@ function EditValue({ value, folders, onClose, onSaved }: { value: Partial<Value>
         <Textarea value={v.value} onChange={(value) => setV({ ...v, value })} rows={3} />
       </Field>
       <Field label={t('Ordner (optional)')}>
-        <Input value={v.folder} onChange={(folder) => setV({ ...v, folder })} list="cv-folders" placeholder={t('z. B. Kontakt')} />
-        <datalist id="cv-folders">
+        <Input value={v.folder} onChange={(folder) => setV({ ...v, folder })} list="cval-folders" placeholder={t('z. B. Kontakt')} />
+        <datalist id="cval-folders">
           {folders.map((f) => (
             <option key={f} value={f} />
           ))}
@@ -188,7 +188,7 @@ function PreviewCard() {
           {t('Vorschau')}
         </button>
       </div>
-      {out && <p className="cv-preview">{out}</p>}
+      {out && <p className="cval-preview">{out}</p>}
     </div>
   );
 }

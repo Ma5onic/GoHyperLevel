@@ -35,7 +35,7 @@ export function IssueList({ issues }: { issues: Issue[] }) {
   const t = useT('calview');
   const seen = new Set<string>();
   return (
-    <ul className="cv-issues">
+    <ul className="calv-issues">
       {issues
         .filter((i) => {
           const k = `${i.kind}|${i.label}`;
@@ -81,7 +81,7 @@ export function ScopeDialog({ title, allowWide = true, onCancel, onPick }: { tit
   return (
     <Modal title={title} onClose={onCancel}>
       <p className="muted">{t('Dieser Termin gehört zu einer Serie.')}</p>
-      <div className="cv-scope">
+      <div className="calv-scope">
         <button className="btn secondary" onClick={() => onPick('single')}>
           {t('Nur dieser Termin')}
         </button>
@@ -137,7 +137,7 @@ export function RepeatFields({ value, onChange, firstDay }: { value: Repeat; onC
   const set = (p: Partial<Repeat>) => onChange({ ...value, ...p });
   const unit = value.freq === 'daily' ? t('Tage') : value.freq === 'weekly' ? t('Wochen') : t('Monate');
   return (
-    <div className="cv-repeat">
+    <div className="calv-repeat">
       <div className="grid2">
         <Field label={t('Wiederholen')}>
           <Select
@@ -158,12 +158,12 @@ export function RepeatFields({ value, onChange, firstDay }: { value: Repeat; onC
         )}
       </div>
       {value.freq === 'weekly' && (
-        <div className="cv-days" role="group" aria-label={t('Wochentage')}>
+        <div className="calv-days" role="group" aria-label={t('Wochentage')}>
           {DAY_ORDER.map((d) => (
             <button
               key={d}
               type="button"
-              className={`cv-day${value.weekdays.includes(d) ? ' on' : ''}`}
+              className={`calv-day${value.weekdays.includes(d) ? ' on' : ''}`}
               aria-pressed={value.weekdays.includes(d)}
               onClick={() => set({ weekdays: value.weekdays.includes(d) ? value.weekdays.filter((x) => x !== d) : [...value.weekdays, d].sort() })}
             >
@@ -345,7 +345,7 @@ export function BookDialog({ slot, calendars, tz, onClose, onDone }: { slot: Slo
           <Input value={f.title} onChange={(v) => setF({ ...f, title: v })} placeholder={t('z. B. Urlaub')} />
         </Field>
       ) : contact ? (
-        <div className="cv-picked">
+        <div className="calv-picked">
           <strong>{[contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email}</strong>
           <span className="muted small">{contact.email || contact.phone}</span>
           <button type="button" className="btn small ghost" onClick={() => setContact(null)}>
@@ -358,7 +358,7 @@ export function BookDialog({ slot, calendars, tz, onClose, onDone }: { slot: Slo
             <Input value={q} onChange={setQ} placeholder={t('Name, E-Mail oder Telefon')} />
           </Field>
           {found.length > 0 && (
-            <div className="cv-found" role="listbox" aria-label={t('Treffer')}>
+            <div className="calv-found" role="listbox" aria-label={t('Treffer')}>
               {found.map((c) => (
                 <button key={c.id} type="button" role="option" aria-selected={false} onClick={() => (setContact(c), setQ(''))}>
                   {[c.first_name, c.last_name].filter(Boolean).join(' ') || c.email} <span className="muted small">{c.email || c.phone}</span>
@@ -396,7 +396,7 @@ export function BookDialog({ slot, calendars, tz, onClose, onDone }: { slot: Slo
       <RepeatFields value={repeat} onChange={setRepeat} firstDay={f.day} />
       </MoreFields>
       {preview && (
-        <p className={`small ${preview.conflicts ? 'cv-warn' : 'muted'}`}>
+        <p className={`small ${preview.conflicts ? 'calv-warn' : 'muted'}`}>
           {preview.description} – {t.plural(preview.count, { one: '{n} Termin wird angelegt', other: '{n} Termine werden angelegt' })}
           {preview.conflicts ? ` · ${t.plural(preview.conflicts, { one: '{n} überschneidet sich', other: '{n} überschneiden sich' })}` : ''}
         </p>
@@ -531,17 +531,17 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
   const c = data?.contact;
   const name = c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email : a?.title;
   return (
-    <Modal title={name || t('Termin')} onClose={onClose} className="drawer cv-drawer">
+    <Modal title={name || t('Termin')} onClose={onClose} className="drawer calv-drawer">
       {!data ? (
         d.error ? (
-          <p className="cv-warn">{d.error}</p>
+          <p className="calv-warn">{d.error}</p>
         ) : (
           <Spinner />
         )
       ) : (
         <>
-          <div className="cv-dhead">
-            <span className="cv-dot" style={{ background: data.calendar.color }} aria-hidden="true" />
+          <div className="calv-dhead">
+            <span className="calv-dot" style={{ background: data.calendar.color }} aria-hidden="true" />
             <div>
               <strong>{data.calendar.name}</strong>
               <div className="muted small">
@@ -556,7 +556,7 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
             </p>
           )}
           {data.series && (
-            <div className="cv-dsec">
+            <div className="calv-dsec">
               <h4>
                 ↻ {t('Serie')}
                 {a.series_exception ? <span className="muted small"> · {t('einzeln geändert')}</span> : null}
@@ -570,7 +570,7 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
             </div>
           )}
           {c && (
-            <div className="cv-dsec">
+            <div className="calv-dsec">
               <h4>{t('Kontakt')}</h4>
               <p>
                 <Link to={`contacts/${c.id}`}>{name}</Link>
@@ -594,9 +594,9 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
             </div>
           )}
           {a.status !== 'blocked' && (
-            <div className="cv-dsec">
+            <div className="calv-dsec">
               <h4>{t('Status')}</h4>
-              <div className="cv-status" role="group" aria-label={t('Status')}>
+              <div className="calv-status" role="group" aria-label={t('Status')}>
                 {(['confirmed', 'showed', 'noshow', 'cancelled'] as const).map((s) => (
                   <button
                     key={s}
@@ -612,7 +612,7 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
               </div>
             </div>
           )}
-          <div className="cv-dsec">
+          <div className="calv-dsec">
             <h4>{t('Notizen')}</h4>
             <Textarea value={notes ?? a.notes ?? ''} onChange={setNotes} rows={4} />
             {notes !== null && notes !== a.notes && (
@@ -623,7 +623,7 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
           </div>
           {/* no payment, no invoice and nothing to invoice: no section saying so */}
           {a.status !== 'blocked' && (data.payment || data.invoice || data.can_invoice) && (
-            <div className="cv-dsec">
+            <div className="calv-dsec">
               <h4>{t('Zahlung')}</h4>
               {data.payment ? (
                 <p className="small">
@@ -654,9 +654,9 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
             </div>
           )}
           {a.status === 'confirmed' && a.contact_id && (
-            <div className="cv-dsec">
+            <div className="calv-dsec">
               <h4>{t('Links für den Kontakt')}</h4>
-              <div className="cv-links">
+              <div className="calv-links">
                 <button className="btn small ghost" onClick={() => copy(data.links.reschedule_url)}>
                   {t('Link zum Verschieben kopieren')}
                 </button>
@@ -667,7 +667,7 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
             </div>
           )}
           {a.status === 'blocked' && (
-            <div className="cv-dsec">
+            <div className="calv-dsec">
               <button className="btn small danger" onClick={async () => (await act(() => api.del(`/api/appointments/${a.id}`), t('Zeit freigegeben'))) && (onChanged(), onClose())}>
                 {t('Zeit freigeben')}
               </button>
