@@ -203,7 +203,7 @@ export function textOp(op: TextOp | string, input: unknown, a?: unknown, b?: unk
     case 'default':
       return s.trim() === '' ? A : s;
     case 'phone':
-      return normalizePhone(s, A || '+49');
+      return normalizePhone(s, A || undefined);
     case 'first_word':
       return s.trim().split(/\s+/)[0] ?? '';
     case 'last_word': {

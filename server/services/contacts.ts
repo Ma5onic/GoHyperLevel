@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
-import { id, normalizeEmail, normalizePhone, now, uniq } from '../core/util.js';
+import { id, locationDialCode, normalizeEmail, normalizePhone, now, uniq } from '../core/util.js';
 import { maskRow, resolve, scopeClause, type Who } from './record-access.js';
 
 export interface Contact {
@@ -76,7 +76,7 @@ export function logActivity(app: App, locationId: string, contactId: string | nu
   if (contactId) app.db.run('UPDATE contacts SET last_activity_at = ? WHERE id = ?', now(), contactId);
 }
 
-function clean(input: Record<string, any>) {
+function clean(input: Record<string, any>, dialCc?: string) {
   const out: Record<string, any> = {};
   for (const k of CONTACT_FIELDS) if (input[k] !== undefined && input[k] !== null) out[k] = String(input[k]).trim().slice(0, 500);
   // Common aliases from forms and imports.
@@ -88,7 +88,7 @@ function clean(input: Record<string, any>) {
     out.last_name = rest.join(' ');
   }
   if (out.email !== undefined) out.email = normalizeEmail(out.email);
-  if (out.phone !== undefined) out.phone = normalizePhone(out.phone);
+  if (out.phone !== undefined) out.phone = normalizePhone(out.phone, dialCc);
   return out;
 }
 
@@ -116,7 +116,7 @@ export function upsertContact(
   input: Record<string, any>,
   opts: { source?: string; tags?: string[]; quiet?: boolean; publicInput?: boolean } = {},
 ): { contact: Contact; created: boolean } {
-  const fields = clean(input);
+  const fields = clean(input, locationDialCode(app.location(locationId)));
   const tags = uniq([...(Array.isArray(input.tags) ? input.tags : []), ...(opts.tags ?? [])].map((t) => String(t).trim()).filter(Boolean));
   const custom = input.custom && typeof input.custom === 'object' ? input.custom : {};
 

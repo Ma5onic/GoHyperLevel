@@ -1,7 +1,7 @@
 import type { LocationRow, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, str, text, type Ctx } from '../core/http.js';
-import { id, normalizePhone, now } from '../core/util.js';
+import { id, locationDialCode, normalizePhone, now } from '../core/util.js';
 import { dataLang, localizeData } from '../i18n/data.js';
 import { STATUS_TEXTS } from '../i18n/data/status.js';
 import {
@@ -293,7 +293,7 @@ export const browserPhoneModule: Module = {
         return resumeTwiml(holdRoom(pc.call_id), `${hook('phone-dial', loc.id)}?call=${pc.call_id}`);
       }
 
-      const to = normalizePhone(String(p.To ?? ''));
+      const to = normalizePhone(String(p.To ?? ''), locationDialCode(loc));
       if (!E164.test(to)) return hangup('Diese Nummer ist ungültig.');
       const tel = c.tel;
       if (tel.numbers.includes(to)) return hangup('Das ist eine eigene Nummer.');

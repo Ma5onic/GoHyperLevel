@@ -116,19 +116,56 @@ export function normalizeEmail(e: unknown): string {
   return typeof e === 'string' ? e.trim().toLowerCase() : '';
 }
 
+/** Country calling codes by country (ISO 3166, as in PGHL_REGION and the sub-account's country). */
+const DIAL_CODES: Record<string, string> = {
+  CA: '+1', US: '+1', PR: '+1', DE: '+49', AT: '+43', CH: '+41', FR: '+33', BE: '+32', NL: '+31', LU: '+352', GB: '+44',
+  IE: '+353', IT: '+39', ES: '+34', PT: '+351', DK: '+45', SE: '+46', NO: '+47', FI: '+358', PL: '+48', MX: '+52', AU: '+61', NZ: '+64',
+};
+/** The country a currency stands for, when no country is set (same idea as PGHL_CURRENCY in the formats). */
+const CURRENCY_DIAL: Record<string, string> = { CAD: '+1', USD: '+1', GBP: '+44', CHF: '+41', AUD: '+61', NZD: '+64', MXN: '+52' };
+
+/** "+1" for "CA"/"ca", '' for anything unknown. */
+export function dialCode(region: unknown): string {
+  return typeof region === 'string' ? (DIAL_CODES[region.trim().toUpperCase()] ?? '') : '';
+}
+
 /**
- * Keeps a leading + and digits; turns a German 0-prefix into +49 when a default country code is given. The trunk 0 that is
- * often written after the country code – "+49 (0)30 1234567", "+49 0170 …" – is dropped: it is not dialled from abroad, and
- * "+490301234567" neither reached anybody nor matched the same contact stored as +49301234567.
+ * The calling code a number without one gets: the given country, else the installation's (PGHL_REGION), else the one its
+ * currency stands for (PGHL_CURRENCY=CAD means +1), else +49 as before.
  */
-export function normalizePhone(p: unknown, defaultCc = '+49'): string {
+export function defaultDialCode(region?: unknown): string {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  return dialCode(region) || dialCode(env.PGHL_REGION) || CURRENCY_DIAL[String(env.PGHL_CURRENCY ?? '').trim().toUpperCase()] || '+49';
+}
+
+/** A sub-account's calling code: its own country (Settings > Company), else the installation's. */
+export function locationDialCode(loc?: { settings?: any } | null): string {
+  return defaultDialCode(loc?.settings?.region);
+}
+
+/**
+ * Keeps a leading + and digits and adds the default country code (see defaultDialCode) to a number written without one.
+ * - North America (+1): "613 555 0123" and "(613) 555-0123" become +16135550123, "1 613 555 0123" too; "011 44 …" is the
+ *   international prefix dialled there. A number without its area code ("555 0123") or with a leading 0 is left alone and fails the
+ *   number check, instead of being dialled as some other country.
+ * - Elsewhere: a national 0 is replaced ("030 1234567" in Germany is +49301234567). The trunk 0 that is often written after the
+ *   country code ("+49 (0)30 1234567", "+49 0170 …") is dropped: it is not dialled from abroad, and "+490301234567" neither
+ *   reached anybody nor matched the same contact stored as +49301234567.
+ */
+export function normalizePhone(p: unknown, defaultCc: string = defaultDialCode()): string {
   if (typeof p !== 'string' || !p.trim()) return '';
   let s = p
     .trim()
     .replace(/^((?:\+|00)\s*\d{1,3})\s*\(\s*0\s*\)/, '$1')
     .replace(/[^\d+]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
-  else if (s.startsWith('0') && defaultCc) s = defaultCc + s.slice(1);
+  else if (defaultCc === '+1' && !s.startsWith('+')) {
+    if (s.startsWith('011')) s = '+' + s.slice(3);
+    else if (/^[2-9]\d{9}$/.test(s)) s = '+1' + s;
+    else if (/^1[2-9]\d{9}$/.test(s)) s = '+' + s;
+    // Longer than a North American number: taken as written with its own country code. Shorter (no area code) stays invalid.
+    else if (s.length > 11 && !s.startsWith('0')) s = '+' + s;
+  } else if (s.startsWith('0') && defaultCc) s = defaultCc + s.slice(1);
   else if (!s.startsWith('+') && s.length > 6) s = '+' + s;
   // Germany, Austria and Switzerland never keep the trunk 0 in the international form (Italy does, so this is not general).
   return s.replace(/^\+(49|43|41)0+(?=\d)/, '+$1');
