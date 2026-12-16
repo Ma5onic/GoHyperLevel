@@ -92,10 +92,10 @@ function BuildCard({ buildId, cardId, onNavigate }: { buildId: string; cardId: s
     window.dispatchEvent(new Event('pghl:agent-grew'));
   }, [b?.status, b?.progress?.label, b?.log?.length, b?.plugin_id]);
   const [nested, setNested] = useState<string>();
-  if (!b) return <div className="wk-chat">{build.error ? <span className="muted small">{build.error}</span> : <Spinner />}</div>;
+  if (!b) return <div className="wk-buildcard">{build.error ? <span className="muted small">{build.error}</span> : <Spinner />}</div>;
   if (!mine)
     return (
-      <div className="wk-chat compact" data-tour="agent-wk-card">
+      <div className="wk-buildcard compact" data-tour="agent-wk-card">
         <div className="head">
           <strong>{b.plan?.title ?? b.title}</strong> <StatusBadge b={b} />
           <button className="btn ghost small" onClick={() => onNavigate(`werkstatt/${b.id}`)}>
@@ -105,7 +105,7 @@ function BuildCard({ buildId, cardId, onNavigate }: { buildId: string; cardId: s
       </div>
     );
   return (
-    <div className="wk-chat" data-tour="agent-wk-card" aria-label={`${tx(NAMES.werkstatt)}: ${b.title}`}>
+    <div className="wk-buildcard" data-tour="agent-wk-card" aria-label={`${tx(NAMES.werkstatt)}: ${b.title}`}>
       <CardBody b={b} me={me.data} reload={() => void build.reload()} onNavigate={onNavigate} onNested={setNested} />
       {nested && <BuildCard buildId={nested} cardId={`${cardId}:nested`} onNavigate={onNavigate} />}
     </div>
@@ -353,7 +353,7 @@ function PluginCard({ pluginId, cardId, onNavigate }: { pluginId: string; cardId
   const [nested, setNested] = useState<string>();
   if (!mine) return null;
   return (
-    <div className="wk-chat" data-tour="agent-wk-card">
+    <div className="wk-buildcard" data-tour="agent-wk-card">
       <PluginPreview pluginId={pluginId} onNavigate={onNavigate} onNested={setNested} onChanged={() => undefined} showBadges />
       {nested && <BuildCard buildId={nested} cardId={`${cardId}:nested`} onNavigate={onNavigate} />}
     </div>

@@ -121,7 +121,7 @@ export function TimeGrid({
     else onDrop({ appt: it.appt, col: d.col + d.dCol, from: d.from + d.dMin, to: d.to + d.dMin, resized: false });
   };
   const slotClick = (e: React.MouseEvent, col: number) => {
-    if ((e.target as HTMLElement).closest('.cv-ev, .cv-task')) return;
+    if ((e.target as HTMLElement).closest('.calv-ev, .calv-task')) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     onSlot(col, clamp(Math.floor((e.clientY - rect.top) / PX_PER_MIN / SNAP) * SNAP + top0, 0, 1440 - SNAP));
   };
@@ -139,14 +139,14 @@ export function TimeGrid({
   const hasAllDay = columns.some((c) => c.allDay.length);
   const cssCols = { gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` } as CSSProperties;
   return (
-    <div className="cv-time" data-tour="calview-grid">
-      <div className="cv-scroll" ref={scroller}>
-        <div className="cv-sticky">
-          <div className="cv-head">
-            <div className="cv-gutter" />
-            <div className="cv-head-cols" style={cssCols}>
+    <div className="calv-time" data-tour="calview-grid">
+      <div className="calv-scroll" ref={scroller}>
+        <div className="calv-sticky">
+          <div className="calv-head">
+            <div className="calv-gutter" />
+            <div className="calv-head-cols" style={cssCols}>
               {columns.map((c) => (
-                <div key={c.key} className={`cv-head-col${c.today ? ' today' : ''}`}>
+                <div key={c.key} className={`calv-head-col${c.today ? ' today' : ''}`}>
                   <strong>{c.label}</strong>
                   {c.sub && <span className="muted small">{c.sub}</span>}
                 </div>
@@ -154,18 +154,18 @@ export function TimeGrid({
             </div>
           </div>
           {hasAllDay && (
-            <div className="cv-allday">
-              <div className="cv-gutter muted small">{t('ganztägig')}</div>
-              <div className="cv-head-cols" style={cssCols}>
+            <div className="calv-allday">
+              <div className="calv-gutter muted small">{t('ganztägig')}</div>
+              <div className="calv-head-cols" style={cssCols}>
                 {columns.map((c) => (
-                  <div key={c.key} className="cv-allday-col">
+                  <div key={c.key} className="calv-allday-col">
                     {c.allDay.map((x) =>
                       x.onClick ? (
-                        <button key={x.key} type="button" className={`cv-chip ${x.kind}${x.done ? ' done' : ''}`} onClick={x.onClick} title={x.label} style={x.color ? { borderLeft: `3px solid ${x.color}` } : undefined}>
+                        <button key={x.key} type="button" className={`calv-chip ${x.kind}${x.done ? ' done' : ''}`} onClick={x.onClick} title={x.label} style={x.color ? { borderLeft: `3px solid ${x.color}` } : undefined}>
                           {x.label}
                         </button>
                       ) : (
-                        <span key={x.key} className={`cv-chip ${x.kind}${x.done ? ' done' : ''}`} title={x.label}>
+                        <span key={x.key} className={`calv-chip ${x.kind}${x.done ? ' done' : ''}`} title={x.label}>
                           {x.label}
                         </span>
                       ),
@@ -176,21 +176,21 @@ export function TimeGrid({
             </div>
           )}
         </div>
-        <div className="cv-grid-body">
-          <div className="cv-gutter cv-hours" style={{ height }}>
+        <div className="calv-grid-body">
+          <div className="calv-gutter calv-hours" style={{ height }}>
             {Array.from({ length: hours.end - hours.start }, (_, i) => (
               <span key={i} style={{ top: i * 60 * PX_PER_MIN }}>
                 {hm((hours.start + i) * 60)}
               </span>
             ))}
           </div>
-          <div className="cv-cols" ref={body} style={{ ...cssCols, height }}>
+          <div className="calv-cols" ref={body} style={{ ...cssCols, height }}>
             {columns.map((c, ci) => {
               const placed = layout(c.items.map((it) => ({ id: it.appt.id, from: it.from, to: it.to })));
               return (
                 <div
                     key={c.key}
-                    className={`cv-col${c.today ? ' today' : ''}`}
+                    className={`calv-col${c.today ? ' today' : ''}`}
                     onClick={(e) => slotClick(e, ci)}
                     tabIndex={0}
                     aria-label={t('Termin eintragen: {day}', { day: c.sub ? `${c.label} ${c.sub}` : c.label })}
@@ -198,18 +198,18 @@ export function TimeGrid({
                     data-day={c.ymd}
                   >
                   {c.open.map((s, i) => (
-                    <div key={`o${i}`} className="cv-open" style={{ top: y(s.from), height: y(s.to) - y(s.from) }} />
+                    <div key={`o${i}`} className="calv-open" style={{ top: y(s.from), height: y(s.to) - y(s.from) }} />
                   ))}
                   {c.buffers.map((s, i) => (
-                    <div key={`b${i}`} className="cv-buffer" style={{ top: y(s.from), height: Math.max(2, y(s.to) - y(s.from)) }} title={t('Puffer')} />
+                    <div key={`b${i}`} className="calv-buffer" style={{ top: y(s.from), height: Math.max(2, y(s.to) - y(s.from)) }} title={t('Puffer')} />
                   ))}
                   {c.busy.map((s, i) => (
-                    <div key={`x${i}`} className="cv-busy" style={{ top: y(s.from), height: Math.max(10, y(s.to) - y(s.from)) }} title={s.label}>
+                    <div key={`x${i}`} className="calv-busy" style={{ top: y(s.from), height: Math.max(10, y(s.to) - y(s.from)) }} title={s.label}>
                       <span>{t('belegt')}</span>
                     </div>
                   ))}
                   {c.absences.map((s, i) => (
-                    <div key={`a${i}`} className="cv-absence" style={{ top: y(s.from), height: Math.max(10, y(s.to) - y(s.from)) }} title={s.label}>
+                    <div key={`a${i}`} className="calv-absence" style={{ top: y(s.from), height: Math.max(10, y(s.to) - y(s.from)) }} title={s.label}>
                       <span>{s.label}</span>
                     </div>
                   ))}
@@ -226,7 +226,7 @@ export function TimeGrid({
                       <button
                         key={a.id}
                         type="button"
-                        className={`cv-ev st-${a.status}${d?.moved ? ' dragging' : ''}${it.cutTop ? ' cut-top' : ''}${it.cutBottom ? ' cut-bottom' : ''}${short ? ' short' : ''}`}
+                        className={`calv-ev st-${a.status}${d?.moved ? ' dragging' : ''}${it.cutTop ? ' cut-top' : ''}${it.cutBottom ? ' cut-bottom' : ''}${short ? ' short' : ''}`}
                         style={
                           {
                             top: y(from),
@@ -250,27 +250,27 @@ export function TimeGrid({
                           } else keyOnEvent(e, it, ci);
                         }}
                       >
-                        <span className="cv-ev-time">
+                        <span className="calv-ev-time">
                           {hm(from)}
                           {!short && `–${hm(to)}`}
                           {a.series_id && (
-                            <span className="cv-rep" aria-hidden="true">
+                            <span className="calv-rep" aria-hidden="true">
                               {' '}
                               ↻
                             </span>
                           )}
                         </span>
-                        <span className="cv-ev-title">{a.status === 'blocked' ? a.title : a.contact_name || a.title}</span>
-                        {a.status !== 'cancelled' && a.status !== 'blocked' && <span className="cv-resize" onPointerDown={(e) => start(e, it, ci, 'resize')} aria-hidden="true" />}
+                        <span className="calv-ev-title">{a.status === 'blocked' ? a.title : a.contact_name || a.title}</span>
+                        {a.status !== 'cancelled' && a.status !== 'blocked' && <span className="calv-resize" onPointerDown={(e) => start(e, it, ci, 'resize')} aria-hidden="true" />}
                       </button>
                     );
                   })}
                   {c.tasks.map((x) => (
-                    <button key={x.id} type="button" className={`cv-task${x.done ? ' done' : ''}`} style={{ top: y(x.min) }} onClick={() => openTask?.(x.id)} title={x.title}>
+                    <button key={x.id} type="button" className={`calv-task${x.done ? ' done' : ''}`} style={{ top: y(x.min) }} onClick={() => openTask?.(x.id)} title={x.title}>
                       {x.done ? '☑' : '☐'} {x.title}
                     </button>
                   ))}
-                  {c.today && nowMin !== null && nowMin >= top0 && nowMin <= hours.end * 60 && <div className="cv-now" style={{ top: y(nowMin) }} aria-hidden="true" />}
+                  {c.today && nowMin !== null && nowMin >= top0 && nowMin <= hours.end * 60 && <div className="calv-now" style={{ top: y(nowMin) }} aria-hidden="true" />}
                 </div>
               );
             })}
@@ -319,19 +319,19 @@ export function MonthGrid({
   const weekNames = days.slice(0, 7).map((d) => fmtDate(`${d}T12:00:00Z`, { weekday: 'short', timeZone: 'UTC' }));
   const time = (iso: string) => fmtTime(iso, { hour: '2-digit', minute: '2-digit', timeZone: tz });
   return (
-    <div className="cv-month" data-tour="calview-grid">
-      <div className="cv-month-head">
+    <div className="calv-month" data-tour="calview-grid">
+      <div className="calv-month-head">
         {weekNames.map((w) => (
           <div key={w}>{w}</div>
         ))}
       </div>
-      <div className="cv-month-body">
+      <div className="calv-month-body">
         {days.map((d) => {
           const b = byDay.get(d) ?? { appts: [], tasks: [], absences: [] };
           const items: ReactNode[] = [];
           for (const x of b.absences)
             items.push(
-              <span key={x.key} className="cv-chip absence" title={x.label}>
+              <span key={x.key} className="calv-chip absence" title={x.label}>
                 {x.label}
               </span>,
             );
@@ -341,7 +341,7 @@ export function MonthGrid({
                 key={a.id}
                 type="button"
                 draggable={a.status !== 'cancelled'}
-                className={`cv-mchip st-${a.status}`}
+                className={`calv-mchip st-${a.status}`}
                 style={{ ['--ev' as string]: colorOf(a) } as CSSProperties}
                 onClick={(e) => (e.stopPropagation(), onOpen(a))}
                 onDragStart={(e) => {
@@ -352,13 +352,13 @@ export function MonthGrid({
                 onDragEnd={() => ((dragging.current = null), setOver(null))}
                 title={`${time(a.start_at)} ${a.contact_name || a.title}`}
               >
-                <span className="cv-mchip-time">{time(a.start_at)}</span> {a.status === 'blocked' ? a.title : a.contact_name || a.title}
+                <span className="calv-mchip-time">{time(a.start_at)}</span> {a.status === 'blocked' ? a.title : a.contact_name || a.title}
               </button>,
             );
           }
           for (const x of b.tasks.slice(0, 3))
             items.push(
-              <button key={x.id} type="button" className={`cv-chip task${x.done ? ' done' : ''}`} onClick={(e) => (e.stopPropagation(), openTask?.(x.id))} title={x.title}>
+              <button key={x.id} type="button" className={`calv-chip task${x.done ? ' done' : ''}`} onClick={(e) => (e.stopPropagation(), openTask?.(x.id))} title={x.title}>
                 {x.done ? '☑' : '☐'} {x.title}
               </button>,
             );
@@ -366,7 +366,7 @@ export function MonthGrid({
           return (
             <div
               key={d}
-              className={`cv-mday${d.slice(0, 7) !== month ? ' other' : ''}${d === today ? ' today' : ''}${over === d ? ' over' : ''}`}
+              className={`calv-mday${d.slice(0, 7) !== month ? ' other' : ''}${d === today ? ' today' : ''}${over === d ? ' over' : ''}`}
               onClick={() => onSlot(d)}
               tabIndex={0}
               aria-label={t('Termin eintragen: {day}', { day: fmtDate(`${d}T12:00:00Z`, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) })}
@@ -387,15 +387,15 @@ export function MonthGrid({
             >
               <button
                 type="button"
-                className="cv-mday-num"
+                className="calv-mday-num"
                 onClick={(e) => (e.stopPropagation(), onDay(d))}
                 aria-label={t('Tag öffnen: {date}', { date: fmtDate(`${d}T12:00:00Z`, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) })}
               >
                 {Number(d.slice(8))}
               </button>
-              <div className="cv-mday-items">{items}</div>
+              <div className="calv-mday-items">{items}</div>
               {more > 0 && (
-                <button type="button" className="cv-more" onClick={(e) => (e.stopPropagation(), onDay(d))}>
+                <button type="button" className="calv-more" onClick={(e) => (e.stopPropagation(), onDay(d))}>
                   {t.plural(more, { one: '+{n} weiterer', other: '+{n} weitere' })}
                 </button>
               )}
@@ -429,9 +429,9 @@ export function AgendaList({
   const t = useT('calview');
   const time = (iso: string) => fmtTime(iso, { hour: '2-digit', minute: '2-digit', timeZone: tz });
   const taskRow = (x: DayBucket['tasks'][number]) => (
-    <button key={`t${x.id}`} type="button" className={`cv-arow task${x.done ? ' done' : ''}`} onClick={() => openTask?.(x.id)}>
-      <span className="cv-atime">{x.min === null ? t('Aufgabe') : hm(x.min)}</span>
-      <span className="cv-atitle">
+    <button key={`t${x.id}`} type="button" className={`calv-arow task${x.done ? ' done' : ''}`} onClick={() => openTask?.(x.id)}>
+      <span className="calv-atime">{x.min === null ? t('Aufgabe') : hm(x.min)}</span>
+      <span className="calv-atitle">
         {x.done ? '☑' : '☐'} {x.title}
       </span>
     </button>
@@ -439,22 +439,22 @@ export function AgendaList({
   const zonedOf = (d: string, min: number) => zoned(d, min, tz);
   const shown = days.filter((d) => d === today || (byDay.get(d)?.appts.length ?? 0) + (byDay.get(d)?.tasks.length ?? 0) + (byDay.get(d)?.absences.length ?? 0) > 0);
   return (
-    <div className="cv-agenda" data-tour="calview-grid">
+    <div className="calv-agenda" data-tour="calview-grid">
       {!shown.length && <p className="muted">{t('Keine Termine in diesen zwei Wochen.')}</p>}
       {shown.map((d) => {
         const b = byDay.get(d) ?? { appts: [], tasks: [], absences: [] };
         return (
-          <section key={d} className={`cv-aday${d === today ? ' today' : ''}`}>
+          <section key={d} className={`calv-aday${d === today ? ' today' : ''}`}>
             <h3>
               <span>{fmtDate(`${d}T12:00:00Z`, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>
-              {d === today && <span className="cv-today-badge">{t('Heute')}</span>}
+              {d === today && <span className="calv-today-badge">{t('Heute')}</span>}
               <button type="button" className="icon-btn" onClick={() => onSlot(d)} aria-label={t('Termin an diesem Tag eintragen')}>
                 +
               </button>
             </h3>
             {b.absences.map((x) => (
-              <div key={x.key} className="cv-arow absence">
-                <span className="cv-atime">{t('ganztägig')}</span>
+              <div key={x.key} className="calv-arow absence">
+                <span className="calv-atime">{t('ganztägig')}</span>
                 <span>{x.label}</span>
               </div>
             ))}
@@ -464,11 +464,11 @@ export function AgendaList({
                 at: Date.parse(a.start_at),
                 key: a.id,
                 node: (
-                  <button key={a.id} type="button" className={`cv-arow st-${a.status}`} style={{ ['--ev' as string]: colorOf(a) } as CSSProperties} onClick={() => onOpen(a)}>
-                    <span className="cv-atime">
+                  <button key={a.id} type="button" className={`calv-arow st-${a.status}`} style={{ ['--ev' as string]: colorOf(a) } as CSSProperties} onClick={() => onOpen(a)}>
+                    <span className="calv-atime">
                       {time(a.start_at)}–{time(a.end_at)}
                     </span>
-                    <span className="cv-atitle">
+                    <span className="calv-atitle">
                       <strong>{a.status === 'blocked' ? a.title : a.contact_name || a.title}</strong>
                       <span className="muted small">
                         {t(statusText[a.status] ?? a.status)}

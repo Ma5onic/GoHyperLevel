@@ -262,8 +262,8 @@ try {
     await page.waitForTimeout(800);
     await shot(page, `werkstatt-chat-plan${suffix}`);
     // the person's click
-    await page.locator('.wk-chat [data-tour="wk-consent"] input[type=checkbox], .wk-chat .wk-confirm input[type=checkbox]').first().check();
-    await page.locator('.wk-chat [data-tour="wk-confirm"]').click();
+    await page.locator('.wk-buildcard [data-tour="wk-consent"] input[type=checkbox], .wk-buildcard .wk-confirm input[type=checkbox]').first().check();
+    await page.locator('.wk-buildcard [data-tour="wk-confirm"]').click();
     await page.waitForSelector('.wk-chat-preview iframe', { timeout: 90_000 });
     await page.waitForTimeout(3000);
     await shot(page, `werkstatt-chat-done${suffix}`);
