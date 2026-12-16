@@ -1,7 +1,8 @@
 /**
  * Renames the German defaults that are already stored (from before PGHL_LANGUAGE was set) to the content language:
  * the "Vertrieb" pipeline and its stages, the "Allgemein" project and its statuses, the team chat's "allgemein" channel,
- * community starter channels and the help desk's categories and mail texts. Only texts still exactly as they were
+ * community starter channels, the help desk's categories and mail texts, AI agents still named "Assistent" (or after an
+ * agent template) and the assistant's name left at the German default. Only texts still exactly as they were
  * created are touched; anything someone renamed or wrote stays as it is.
  *
  *   npm run content-lang                  # rename to the language in PGHL_LANGUAGE (stop the server first, keep a backup)
@@ -14,6 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { loadConfig } from '../config.js';
 import { CONTENT_EN } from '../i18n/content-en.js';
 import { contentLang, ct, type ContentLang } from '../i18n/content.js';
+import { AGENT_TEMPLATE_TEXTS } from '../i18n/data/templates-agents.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -131,6 +133,42 @@ try {
       if (!changed) continue;
       changes.push(`help desk settings of sub-account ${r.location_id}`);
       run('UPDATE helpdesk_settings SET data = ? WHERE location_id = ?', JSON.stringify(d), r.location_id);
+    }
+  }
+  // AI agents: one named after the German default assistant ("Assistent", "KI-Assistent") or created from a gallery
+  // template ("Vertriebs-Assistent" …) whose name was never changed.
+  const ASSISTANT = lang === 'es' ? 'Asistente' : 'Assistant';
+  const agentNames: Record<string, string> = { Assistent: ASSISTANT, 'KI-Assistent': lang === 'es' ? 'Asistente de IA' : 'AI assistant', ...AGENT_TEMPLATE_TEXTS[lang] };
+  if (hasTable('agents')) {
+    for (const a of db.prepare('SELECT id, name FROM agents').all() as any[]) {
+      const name = Object.hasOwn(agentNames, a.name) ? agentNames[a.name] : null;
+      if (!name || name === a.name) continue;
+      changes.push(`AI agent "${a.name}" → "${name}"`);
+      run('UPDATE agents SET name = ? WHERE id = ?', name, a.id);
+    }
+  }
+  // the assistant's name kept as the German default (personal choice, sub-account and agency default) and its wake phrase
+  const fixName = (d: any): boolean => {
+    let changed = false;
+    if (d && (d.name === 'Assistent' || d.name === 'KI-Assistent')) (d.name = ''), (changed = true);
+    if (d && (d.wake_phrase === 'Hey Assistent' || d.wake_phrase === 'Hey KI-Assistent')) (d.wake_phrase = ''), (changed = true);
+    return changed;
+  };
+  for (const [table, key] of [['companion_prefs', 'user_id'], ['companion_defaults', 'location_id']] as const) {
+    if (!hasTable(table)) continue;
+    for (const r of db.prepare(`SELECT rowid AS rid, ${key} AS k, data FROM ${table}`).all() as any[]) {
+      const d = json(r.data);
+      if (!fixName(d)) continue;
+      changes.push(`assistant name "Assistent" in ${table} (${r.k}) → default (${ASSISTANT})`);
+      run(`UPDATE ${table} SET data = ? WHERE rowid = ?`, JSON.stringify(d), r.rid);
+    }
+  }
+  if (hasTable('agency_settings')) {
+    for (const r of db.prepare("SELECT key, value FROM agency_settings WHERE key LIKE '%companion%' OR key LIKE '%assistant%'").all() as any[]) {
+      const d = json(r.value);
+      if (!fixName(d)) continue;
+      changes.push(`agency default assistant name "Assistent" → default (${ASSISTANT})`);
+      run('UPDATE agency_settings SET value = ? WHERE key = ?', JSON.stringify(d), r.key);
     }
   }
   if (dryRun) db.exec('ROLLBACK');

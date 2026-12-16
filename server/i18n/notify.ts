@@ -5,9 +5,9 @@ import { CONTENT_EN } from './content-en.js';
 import { NOTIFY_EN } from './notify-en.js';
 import { makeTranslator } from './translate.js';
 
-/** A team member's app language (users.lang), else the content language. */
+/** A team member's app language (users.lang, else the language their app runs in), else the content language. */
 export function langOfUser(app: App, userId: string | null | undefined): ContentLang {
-  const l = userId ? app.db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', userId)?.lang : null;
+  const l = userId ? (app.db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', userId)?.lang ?? (app.services.uiLang as ((id: string) => string | null) | undefined)?.(userId)) : null;
   return l === 'en' || l === 'es' || l === 'de' ? l : contentLang();
 }
 

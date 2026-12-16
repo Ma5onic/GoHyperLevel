@@ -1,4 +1,6 @@
 import type { App } from '../core/app.js';
+import { dataLang } from '../i18n/data.js';
+import { undoText } from '../i18n/undo.js';
 import type { Row } from '../core/db.js';
 import { HttpError, bad, notFound, clampLimit, type Ctx, type Route } from '../core/http.js';
 import { id as newId, now, sha256 } from '../core/util.js';
@@ -390,13 +392,16 @@ export function createJournal(app: App) {
 
   /** Tell the caller: response headers for the web app and the mobile app, and the agent's card. */
   function announce(ctx: Ctx, e: { id: string; label: string; notice?: string; group_label?: string }, headers = true) {
-    const label = e.group_label || e.label;
-    ctx.undoSink?.push({ id: e.id, label, notice: e.notice || undefined });
+    // Stored German; the pop-up and the agent's card get it in the reader's language (server/i18n/undo.ts).
+    const lang = dataLang(ctx.req);
+    const label = undoText(e.group_label || e.label, lang);
+    const notice = e.notice ? undoText(e.notice, lang) : '';
+    ctx.undoSink?.push({ id: e.id, label, notice: notice || undefined });
     const res = ctx.res;
     if (headers && res && !res.headersSent && typeof res.setHeader === 'function') {
       res.setHeader('x-undo-id', e.id);
       res.setHeader('x-undo-label', encodeURIComponent(label));
-      if (e.notice) res.setHeader('x-undo-notice', encodeURIComponent(e.notice));
+      if (notice) res.setHeader('x-undo-notice', encodeURIComponent(notice));
       else res.removeHeader('x-undo-notice');
     }
   }

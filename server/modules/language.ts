@@ -1,5 +1,5 @@
 import type { Module } from '../core/app.js';
-import { bad } from '../core/http.js';
+import { bad, type Ctx } from '../core/http.js';
 import { contentLang } from '../i18n/content.js';
 
 /**
@@ -46,8 +46,20 @@ export const languageModule: Module = {
       return isUiLocale(v) ? v : null;
     };
 
+    // The language the app actually runs in for someone who never picked one (the browser's, sent as x-pghl-lang on
+    // every request): texts the server writes for that person later (the assistant's default name, check-ins) follow it.
+    const seen = new Map<string, UiLocale>();
+    app.services.uiLang = (userId: string): UiLocale | null => saved(userId) ?? seen.get(userId) ?? null;
+
     // /api/me answers with the saved language, so the app starts in it without another request.
-    app.services.meFields = [...(app.services.meFields ?? []), (user: { id: string }) => ({ lang: saved(user.id) })];
+    app.services.meFields = [
+      ...(app.services.meFields ?? []),
+      (user: { id: string }, ctx?: Ctx) => {
+        const shown = ctx?.req?.headers['x-pghl-lang'];
+        if (typeof shown === 'string' && isUiLocale(shown)) seen.set(user.id, shown);
+        return { lang: saved(user.id) };
+      },
+    ];
 
     router.get('/api/language', 'public', (ctx) => ({ lang: pickLocale(ctx.req.headers['accept-language']), locales: UI_LOCALES }));
 

@@ -1,4 +1,5 @@
 import type { Module } from '../core/app.js';
+import { storedMessages, storedPreview } from '../i18n/stored.js';
 import { HttpError, bad, notFound, str, text, clampLimit, type Ctx } from '../core/http.js';
 import { textToHtml } from '../core/template.js';
 import { safeEqual, token } from '../core/util.js';
@@ -62,7 +63,7 @@ export const conversationsModule: Module = {
         ...params,
         clampLimit(ctx.query.get('limit'), 100, 500),
       );
-      return ((app.services.conversationRows ?? []) as ((ctx: Ctx, rows: any[]) => any[])[]).reduce((r, f) => f(ctx, r), rows);
+      return storedPreview(((app.services.conversationRows ?? []) as ((ctx: Ctx, rows: any[]) => any[])[]).reduce((r, f) => f(ctx, r), rows), ctx.req);
     });
 
     router.get('/api/conversations/:id/messages', 'location', (ctx) => {
@@ -71,7 +72,7 @@ export const conversationsModule: Module = {
       // Opening a conversation marks it read – for people. An API key or an assistant over MCP reading it must not hide new messages from the team.
       if (!ctx.viaApiKey) db.run('UPDATE conversations SET unread = 0 WHERE id = ?', v.id);
       // messageRows: modules add per-message info (mailbox mail: folder, labels, attachments).
-      const messages = ((app.services.messageRows ?? []) as ((ctx: Ctx, conversationId: string, rows: any[]) => any[])[]).reduce((r, f) => f(ctx, v.id, r), db.all('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at', v.id));
+      const messages = storedMessages(((app.services.messageRows ?? []) as ((ctx: Ctx, conversationId: string, rows: any[]) => any[])[]).reduce((r, f) => f(ctx, v.id, r), db.all('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at', v.id)), ctx.req);
       return { conversation: v, contact: getContact(app, ctx.locationId, v.contact_id), messages };
     });
     router.patch('/api/conversations/:id', 'location', (ctx) => {
@@ -83,7 +84,7 @@ export const conversationsModule: Module = {
     });
 
     router.get('/api/contacts/:id/messages', 'location', (ctx) =>
-      db.all('SELECT * FROM messages WHERE contact_id = ? AND location_id = ? ORDER BY created_at', ctx.params.id, ctx.locationId),
+      storedMessages(db.all('SELECT * FROM messages WHERE contact_id = ? AND location_id = ? ORDER BY created_at', ctx.params.id, ctx.locationId), ctx.req),
     );
 
     router.post('/api/messages', 'location', async (ctx) => {

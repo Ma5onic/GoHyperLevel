@@ -1,4 +1,6 @@
 import type { Module } from '../core/app.js';
+import { dataLang, dataText } from '../i18n/data.js';
+import { TOAST_TEXTS } from '../i18n/data/toasts.js';
 import { HttpError, bad, str } from '../core/http.js';
 import { id } from '../core/util.js';
 import { addDaysYmd, ymdInTz } from '../core/time.js';
@@ -338,7 +340,7 @@ export const canvasIntegrationsModule: Module = {
         const tree = g.edges.length > 0 && [...indeg.values()].every((v) => v <= 1);
         const kind = b.kind && ['flow', 'tree', 'mindmap', 'radial', 'grid'].includes(b.kind) ? b.kind : !g.edges.length ? 'grid' : tree ? 'tree' : 'flow';
         const r = applyOps(app, ctx, board, relayoutOps(els, sel.length > 1 ? sel.map((e) => e.id) : undefined, { kind, direction: kind === 'flow' ? 'right' : undefined }), { clientId: b.clientId });
-        return result(board, { mode, kind, seq: r.seq, changed: r.elements.length, summary: `Layout aufgeräumt (${kind === 'grid' ? 'Raster' : kind === 'tree' ? 'Baum' : 'Fluss'})` });
+        return result(board, { mode, kind, seq: r.seq, changed: r.elements.length, summary: dataText(`Layout aufgeräumt (${kind === 'grid' ? 'Raster' : kind === 'tree' ? 'Baum' : 'Fluss'})`, dataLang(ctx.req), TOAST_TEXTS) });
       }
       if (mode === 'explain' || mode === 'tasks') {
         const scope = sel.length ? sel : els;
@@ -375,7 +377,7 @@ export const canvasIntegrationsModule: Module = {
           list.push({ op: 'add', element: { type: 'card', card: { kind: 'task', id: rec.id }, x: pos.x + (i % 3) * (w + 24), y: pos.y + Math.floor(i / 3) * (h + 24), w, h, name: rec.title } });
         }
         const r = list.length ? applyOps(app, ctx, board, list, { clientId: b.clientId }) : null;
-        return result(board, { mode, tasks: created, seq: r?.seq ?? board.seq, summary: `${created.length} Aufgaben angelegt` });
+        return result(board, { mode, tasks: created, seq: r?.seq ?? board.seq, summary: dataText(`${created.length} Aufgaben angelegt`, dataLang(ctx.req), TOAST_TEXTS) });
       }
       // draw
       const prompt = str(b.prompt, 'Beschreibung', { required: true, max: 4000 });

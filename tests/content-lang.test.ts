@@ -162,8 +162,76 @@ describe('PGHL_LANGUAGE=en', () => {
     expect(bilingual('HyperLevel läuft auf http://x (lauscht auf 0.0.0.0:4711, Daten in /data)')).toBe('HyperLevel läuft auf http://x (lauscht auf 0.0.0.0:4711, Daten in /data) / HyperLevel is running at http://x (listening on 0.0.0.0:4711, data in /data)');
   });
 
+  it('call entries and system notes in Conversations are read in English, the stored German stays', async () => {
+    const { storedMessages, storedPreview } = await import('../server/i18n/stored.js');
+    const req = { headers: { 'x-pghl-lang': 'en' } } as any;
+    const rows = [
+      { channel: 'call', status: 'completed', subject: 'Ausgehender Anruf (0:09)', body: 'Anruf an Émilie Côté · aufgezeichnet', error: '' },
+      { channel: 'call', status: 'voicemail', subject: 'Voicemail (0:22)', body: 'Voicemail von +16135017854', error: '' },
+      { channel: 'call', status: 'voicemail', subject: 'Voicemail (0:31)', body: 'Bitte rufen Sie mich zurück wegen dem Haus', error: '' },
+      { channel: 'call', status: 'failed', subject: 'Anruf fehlgeschlagen', body: 'Anruf an +6135017854 fehlgeschlagen', error: '' },
+      { channel: 'call', status: 'missed', subject: 'Verpasster Anruf', body: 'Verpasster Anruf von unbekannter Nummer (außerhalb der Geschäftszeiten)', error: '' },
+      { channel: 'sms', status: 'failed', subject: '', body: 'Besetzt', error: 'Kontakt hat keine Telefonnummer' },
+      { channel: 'chat', status: 'received', subject: 'Webinar-Frage: Erstkäufer', body: 'Wie hoch ist die Anzahlung?', error: '' },
+    ];
+    const en = storedMessages(rows, req);
+    expect(en.map((m) => [m.subject, m.body])).toEqual([
+      ['Outgoing call (0:09)', 'Call to Émilie Côté · recorded'],
+      ['Voicemail (0:22)', 'Voicemail from +16135017854'],
+      ['Voicemail (0:31)', 'Bitte rufen Sie mich zurück wegen dem Haus'],
+      ['Call failed', 'Call to +6135017854 failed'],
+      ['Missed call', 'Missed call from unknown number (outside business hours)'],
+      ['', 'Besetzt'],
+      ['Webinar question: Erstkäufer', 'Wie hoch ist die Anzahlung?'],
+    ]);
+    expect(en[5].error).toBe('The contact has no phone number');
+    expect(storedMessages(rows, { headers: { 'x-pghl-lang': 'de' } } as any)).toBe(rows);
+    expect(storedPreview([{ last_channel: 'call', last_message: 'Verpasster Anruf' }, { last_channel: 'sms', last_message: 'Besetzt' }], req).map((r) => r.last_message)).toEqual(['Missed call', 'Besetzt']);
+  });
+
+  it('the undo pop-up and the history read in English, the journal stays German', async () => {
+    const c = (await t.api.post('/api/contacts', { first_name: 'Anna', last_name: 'Roy', email: 'anna.roy@example.com' })).data;
+    const r = await t.api.del(`/api/contacts/${c.id}`, { 'x-pghl-lang': 'en' });
+    expect(decodeURIComponent(r.headers.get('x-undo-label') ?? '')).toBe('Contact “Anna Roy” deleted');
+    const list = (await t.api.get('/api/undo', { 'x-pghl-lang': 'en' })).data;
+    expect(JSON.stringify(list)).toContain('Contact “Anna Roy” deleted');
+    expect(JSON.stringify((await t.api.get('/api/undo', { 'x-pghl-lang': 'de' })).data)).toContain('Kontakt „Anna Roy“ gelöscht');
+    const { undoText } = await import('../server/i18n/undo.js');
+    expect(undoText('3 Kontakte: Tag „VIP“ hinzugefügt', 'en')).toBe('3 contacts: tag “VIP” added');
+    expect(undoText('Deal „Maison Chelsea“ → Stufe „Offer“', 'en')).toBe('Deal “Maison Chelsea” → stage “Offer”');
+    expect(undoText('Rückgängig: Termin „Showing“ abgesagt', 'en')).toBe('Undone: Appointment “Showing” canceled');
+    expect(undoText('Kontakt „A“ Tag „x, y“ hinzugefügt, Tag „z“ entfernt', 'en')).toBe('Contact “A” tag “x, y” added, tag “z” removed');
+    expect(undoText('2 Kontakte gelöscht', 'es')).toBe('2 contactos eliminados');
+    expect(undoText('4 Deals als gewonnen markiert', 'es')).toBe('4 oportunidades marcadas como ganadas');
+  });
+
   it('a browser asking for no language we have gets English', async () => {
     const r = await fetch(t.base + '/api/language', { headers: { 'x-pghl': '1', 'accept-language': 'fr-CA' } });
     expect((await r.json()).lang).toBe('en');
+  });
+});
+
+describe('German server, app running in English (no language saved)', () => {
+  let t: Awaited<ReturnType<typeof startTestApp>>;
+  const before = process.env.PGHL_LANGUAGE;
+  beforeAll(async () => {
+    delete process.env.PGHL_LANGUAGE;
+    t = await startTestApp();
+    await t.setup();
+  });
+  afterAll(async () => {
+    await t.close();
+    if (before !== undefined) process.env.PGHL_LANGUAGE = before;
+  });
+
+  it('the assistant is "Assistant" in the Focus tab, the agent chat and the AI agents list', async () => {
+    expect((await t.api.get('/api/companion/prefs')).data.name).toBe('Assistent');
+    // The app starts with /api/me in the browser's language: from then on the default name follows it.
+    await t.api.get('/api/me', { 'x-pghl-lang': 'en' });
+    expect((await t.api.get('/api/companion/prefs', { 'x-pghl-lang': 'en' })).data.name).toBe('Assistant');
+    expect((await t.api.get('/api/agent/bootstrap', { 'x-pghl-lang': 'en' })).data.default_agent.name).toBe('Assistant');
+    // A language the person picked wins.
+    await t.api.put('/api/me/language', { lang: 'es' });
+    expect((await t.api.get('/api/agent/bootstrap')).data.default_agent.name).toBe('Asistente');
   });
 });

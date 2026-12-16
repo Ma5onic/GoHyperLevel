@@ -2,6 +2,8 @@ import type { App, Module } from '../core/app.js';
 import { HttpError, bad, num, type Ctx } from '../core/http.js';
 import { ymdInTz, zonedToUtc } from '../core/time.js';
 import { now } from '../core/util.js';
+import { dataLang } from '../i18n/data.js';
+import { undoDeep } from '../i18n/undo.js';
 import { DEFAULT_RETENTION_DAYS, createJournal } from '../services/undo-journal.js';
 
 /**
@@ -86,9 +88,9 @@ export const undoModule: Module = {
     app.services.privacyErase = [...(app.services.privacyErase ?? []), (a: App, locationId: string, contact: { id: string }) => void journal.eraseContact(locationId, contact.id)];
 
     // --- reading ---------------------------------------------------------------------------------------
-    router.get('/api/undo', 'location', (ctx) => journal.list(ctx, ctx.query));
-    router.get('/api/undo/last', 'location', (ctx) => journal.last(ctx));
-    router.get('/api/undo/trash', 'location', (ctx) => journal.trash(ctx, ctx.query));
+    router.get('/api/undo', 'location', (ctx) => undoDeep(journal.list(ctx, ctx.query), dataLang(ctx.req)));
+    router.get('/api/undo/last', 'location', (ctx) => undoDeep(journal.last(ctx), dataLang(ctx.req)));
+    router.get('/api/undo/trash', 'location', (ctx) => undoDeep(journal.trash(ctx, ctx.query), dataLang(ctx.req)));
 
     const mayConfigure = (ctx: Ctx) => ctx.user?.role === 'admin' || (!!ctx.user && (!ctx.user.permissions || ctx.user.permissions.includes('settings')));
     router.get('/api/undo/settings', 'location', (ctx) => ({ retention_days: journal.retentionDays(ctx.locationId), default_days: DEFAULT_RETENTION_DAYS, can_edit: mayConfigure(ctx) }));
@@ -112,8 +114,8 @@ export const undoModule: Module = {
       );
     });
 
-    router.get('/api/undo/:id/preview', 'location', (ctx) => journal.preview(ctx, ctx.params.id, ctx.query.get('single') === '1'));
-    router.post('/api/undo/:id', 'location', (ctx) => journal.undo(ctx, ctx.params.id, { force: ctx.body?.force === true, single: ctx.body?.single === true }));
+    router.get('/api/undo/:id/preview', 'location', (ctx) => undoDeep(journal.preview(ctx, ctx.params.id, ctx.query.get('single') === '1'), dataLang(ctx.req)));
+    router.post('/api/undo/:id', 'location', async (ctx) => undoDeep(await journal.undo(ctx, ctx.params.id, { force: ctx.body?.force === true, single: ctx.body?.single === true }), dataLang(ctx.req)));
     router.delete('/api/undo/trash', 'location', (ctx) => journal.purge(ctx));
     router.delete('/api/undo/:id', 'location', (ctx) => journal.purge(ctx, ctx.params.id));
   },

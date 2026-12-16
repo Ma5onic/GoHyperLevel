@@ -135,7 +135,9 @@ export const companionModule: Module = {
     };
     const tzOf = (loc: string, p?: CompanionPrefs) => p?.tz || app.location(loc)?.timezone || 'Europe/Berlin';
     const asLang = (v?: string | null): Lang | null => (v === 'en' || v === 'de' || v === 'es' ? v : null);
-    const langOf = (u: User, q?: string | null): Lang => asLang(q) ?? asLang(db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang) ?? contentLang();
+    // The person's chosen language, else the one their app runs in (modules/language.ts), else the server's.
+    const langOf = (u: User, q?: string | null): Lang =>
+      asLang(q) ?? asLang(db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang) ?? asLang((app.services.uiLang as ((id: string) => string | null) | undefined)?.(u.id)) ?? contentLang();
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
 
     // --- preferences -----------------------------------------------------------------------------------------------------

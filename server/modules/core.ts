@@ -262,7 +262,7 @@ export const coreModule: Module = {
         return { ...l, currency: locationCurrency(own), region: locationRegion(own) };
       });
       // Modules add fields of their own to the user (app.services.meFields, e.g. the UI language of modules/language.ts).
-      const extra = ((app.services.meFields ?? []) as ((user: typeof u) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u) }), {});
+      const extra = ((app.services.meFields ?? []) as ((user: typeof u, ctx: Ctx) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u, ctx) }), {});
       return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs) };
     });
 

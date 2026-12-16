@@ -72,7 +72,7 @@ export async function startTestApp(overrides: Partial<Config> = {}) {
     post: (p: string, b?: unknown, h?: Record<string, string>) => call('POST', p, b ?? {}, h),
     patch: (p: string, b?: unknown) => call('PATCH', p, b ?? {}),
     put: (p: string, b?: unknown) => call('PUT', p, b ?? {}),
-    del: (p: string) => call('DELETE', p),
+    del: (p: string, h?: Record<string, string>) => call('DELETE', p, undefined, h),
     raw: (p: string, init?: RequestInit) => fetch(base + p, init),
     setLocation: (l: string) => (locationId = l),
     clearCookie: () => (cookie = ''),

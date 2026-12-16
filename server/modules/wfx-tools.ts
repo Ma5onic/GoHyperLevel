@@ -1,4 +1,6 @@
 import type { Module } from '../core/app.js';
+import { dataLang, dataText } from '../i18n/data.js';
+import { TOAST_TEXTS } from '../i18n/data/toasts.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { bad, notFound, str, type Ctx } from '../core/http.js';
 import { id as newId, now, sha256 } from '../core/util.js';
@@ -398,7 +400,7 @@ export const wfxToolsModule: Module = {
       if (!v) throw notFound('Version nicht gefunden');
       db.run('DELETE FROM workflow_drafts WHERE workflow_id = ?', w.id);
       db.insert('workflow_drafts', { workflow_id: w.id, location_id: ctx.locationId, name: v.name, trigger: v.trigger, steps: v.steps, settings: v.settings, base_version: v.version, user_id: ctx.user?.id ?? null, user_name: ctx.user?.name ?? '', updated_at: now() });
-      return { ok: true, message: `Version ${v.version} liegt jetzt als Entwurf bereit – prüfen und veröffentlichen.` };
+      return { ok: true, message: dataText(`Version ${v.version} liegt jetzt als Entwurf bereit – prüfen und veröffentlichen.`, dataLang(ctx.req), TOAST_TEXTS) };
     });
 
     // --- export / import ----------------------------------------------------------------------------

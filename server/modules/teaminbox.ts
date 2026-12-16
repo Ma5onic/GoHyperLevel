@@ -1,5 +1,5 @@
 import type { Module } from '../core/app.js';
-import { storedRows } from '../i18n/stored.js';
+import { storedCallText, storedRows } from '../i18n/stored.js';
 import { HttpError, bad, clampLimit, type Ctx } from '../core/http.js';
 import { contactName } from '../services/contacts.js';
 import { PUSH_KINDS } from './push.js';
@@ -277,7 +277,7 @@ export const teamInboxModule: Module = {
           contact_id: r.contact_id,
           contact_name: contactName(r),
           channel: r.last_channel,
-          last_message: access?.hidden.conversations.has('preview') ? '' : r.last_message,
+          last_message: access?.hidden.conversations.has('preview') ? '' : r.last_channel === 'call' ? storedCallText(r.last_message, ctx.req) : r.last_message,
           last_message_at: r.last_message_at,
           unread: r.unread,
           starred: !!r.starred,

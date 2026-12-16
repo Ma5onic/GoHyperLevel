@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { storedCallText, storedMessages } from '../i18n/stored.js';
 import { notFound, type Ctx } from '../core/http.js';
 import { addDaysYmd, tzOffsetMinutes } from '../core/time.js';
 import { now } from '../core/util.js';
@@ -206,7 +207,7 @@ export function inbox(app: App, ctx: Ctx) {
         contact_id: v.contact_id,
         contact_name: contactName(v),
         channel: channel || null,
-        last_message: rules?.hidden.conversations.has('preview') ? '' : plain(v.last_message, 300),
+        last_message: rules?.hidden.conversations.has('preview') ? '' : plain(channel === 'call' ? storedCallText(v.last_message, ctx.req) : v.last_message, 300),
         last_direction: direction || null,
         last_at: v.last_message_at,
         unread: Number(v.unread ?? 0),
@@ -225,10 +226,10 @@ export async function conversation(app: App, ctx: Ctx, conversationId: string) {
   const c = maskContactFields(rules, app.db.get('SELECT id, first_name, last_name, email, phone FROM contacts WHERE id = ?', v.contact_id)!);
   if (!c) throw notFound('Konversation nicht gefunden');
   const limit = limitOf(ctx, 20, 100);
-  const messages = app.db
+  const rows = app.db
     .all('SELECT id, direction, channel, subject, body, status, error, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT ?', v.id, limit)
-    .reverse()
-    .map(messageOut);
+    .reverse();
+  const messages = storedMessages(rows, ctx.req).map(messageOut);
   const used = new Set(app.db.all('SELECT DISTINCT channel FROM messages WHERE conversation_id = ?', v.id).map((r) => r.channel as string));
   const channels: string[] = [];
   if (c.email) channels.push('email');

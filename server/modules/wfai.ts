@@ -1,4 +1,6 @@
 import type { Module } from '../core/app.js';
+import { dataLang, dataText } from '../i18n/data.js';
+import { TOAST_TEXTS } from '../i18n/data/toasts.js';
 import { HttpError, bad, clampLimit, notFound, type Ctx } from '../core/http.js';
 import { id, now } from '../core/util.js';
 import { auditLog, clip, json, limiter } from '../services/creator-kit.js';
@@ -287,7 +289,7 @@ export const wfaiModule: Module = {
       }
       db.run(`UPDATE wfai_runs SET status = 'applied', applied_workflow_id = ?, applied_at = ? WHERE id = ?`, target, now(), r.id);
       auditLog(app, ctx, ctx.locationId, 'workflow_ai.apply', r.mode === 'create' ? `KI-Entwurf „${wf.name}“ als neuen Workflow-Entwurf angelegt` : `KI-Änderung an „${wf.name}“ als Entwurf gespeichert`, target);
-      return { ok: true, mode: r.mode, workflow_id: target, status: r.mode === 'create' ? 'draft' : undefined, replaced_draft: replacedDraft, message: r.mode === 'create' ? 'Als Entwurf angelegt – noch nicht aktiv. Prüfen, testen und dann aktivieren.' : 'Als Entwurf des Workflows gespeichert – veröffentlichen im Editor, wenn alles stimmt.' };
+      return { ok: true, mode: r.mode, workflow_id: target, status: r.mode === 'create' ? 'draft' : undefined, replaced_draft: replacedDraft, message: dataText(r.mode === 'create' ? 'Als Entwurf angelegt – noch nicht aktiv. Prüfen, testen und dann aktivieren.' : 'Als Entwurf des Workflows gespeichert – veröffentlichen im Editor, wenn alles stimmt.', dataLang(ctx.req), TOAST_TEXTS) };
     });
 
     app.onTick(() => {
