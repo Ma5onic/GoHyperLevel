@@ -493,7 +493,7 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
         </div>
         <h3 style={{ margin: '4px 0 8px' }}>{tx('Logos und Favicon')}</h3>
         <LogoSet v={v as Branding} fb={fb} set={set} client={!!locationId} />
-        <MoreFields id="agency-branding-login" label={tx('Texte der Login-Seite')} values={[v.login_title, v.login_text, v.support_email]}>
+        <MoreFields id="agency-branding-login" label={tx('Texte der Login-Seite')} values={[v.login_title, v.login_text, v.support_email, v.login_effect]}>
           <Field label={tx('Login: Überschrift')}>
             <Input value={v.login_title} onChange={(x) => set({ login_title: x })} placeholder={tx('Anmelden bei {name}', { name: String(shown.name) })} />
           </Field>
@@ -502,6 +502,17 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
           </Field>
           <Field label={tx('Support-E-Mail (auf der Login-Seite)')}>
             <Input value={v.support_email} onChange={(x) => set({ support_email: x })} />
+          </Field>
+          <Field label={tx('Login: Animation')} hint={tx('Sterne, die langsam treiben und dem Mauszeiger immer ausweichen. Ein Klick setzt einen neuen Stern. Liegt über dem Hintergrund, unter dem Login-Feld.')}>
+            <Select
+              value={v.login_effect ?? ''}
+              onChange={(x) => set({ login_effect: x })}
+              options={
+                locationId
+                  ? [['', tx('Wie die Agentur')], ['none', tx('Keine')], ['constellation', tx('Sternbild')]]
+                  : [['', tx('Keine')], ['constellation', tx('Sternbild')]]
+              }
+            />
           </Field>
         </MoreFields>
         <Field

@@ -14,6 +14,8 @@ export interface Branding {
   login_title: string;
   login_text: string;
   support_email: string;
+  /** Animated layer on the login page: '' or 'none' = off, 'constellation' = drifting stars that dodge the pointer. */
+  login_effect?: string;
 }
 
 export interface Session {
@@ -42,7 +44,7 @@ export function can(s: Pick<Session, 'user'> & { saas?: Session['saas']; hr?: Se
   return s.user.role === 'admin' || !s.user.permissions || s.user.permissions.includes(perm) || (perm === 'tasks' && s.user.permissions.includes('contacts'));
 }
 
-export const DEFAULT_BRANDING: Branding = { name: 'HyperLevel', logo_url: '', logo_dark_url: '', mark_url: '', mark_dark_url: '', show_name: '', favicon_url: '', color: '#2563eb', login_title: '', login_text: '', support_email: '' };
+export const DEFAULT_BRANDING: Branding = { name: 'HyperLevel', logo_url: '', logo_dark_url: '', mark_url: '', mark_dark_url: '', show_name: '', favicon_url: '', color: '#2563eb', login_title: '', login_text: '', support_email: '', login_effect: '' };
 
 /** Puts the agency's name, colour and icon on the page. */
 export function applyBranding(b: Branding) {

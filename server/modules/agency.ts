@@ -27,6 +27,8 @@ export interface Branding {
   login_title: string;
   login_text: string;
   support_email: string;
+  /** Animated layer on the login page, over the background and under the card: '' = none (a client: the agency's), 'none', 'constellation'. */
+  login_effect: string;
   /** Custom domain the agency's clients log in on (e.g. app.my-agency.com). */
   app_domain: string;
 }
@@ -43,6 +45,7 @@ const DEFAULT_BRANDING: Branding = {
   login_title: '',
   login_text: '',
   support_email: '',
+  login_effect: '',
   app_domain: '',
 };
 
@@ -62,6 +65,10 @@ function brandText(key: string, value: unknown): string {
   if (key.endsWith('_url') && v && !/^(https?:\/\/|\/uploads\/)/i.test(v)) throw bad('Bild-Adresse muss mit https:// beginnen');
   return v;
 }
+
+/** The login page effects there are; anything else is stored as '' (no effect of its own). */
+const LOGIN_EFFECTS = ['none', 'constellation'];
+const loginEffect = (v: unknown) => (LOGIN_EFFECTS.includes(String(v ?? '')) ? String(v) : '');
 
 /** A client's own look (logo, colour, login domain); empty values fall back to the agency branding. */
 export function locationBranding(app: App, locationId: string): Partial<Branding> {
@@ -153,7 +160,7 @@ export const agencyModule: Module = {
     });
     router.get('/api/agency/locations/:id/branding', 'admin', (ctx) => {
       if (!app.location(ctx.params.id)) throw notFound();
-      const b = { name: '', logo_url: '', logo_dark_url: '', mark_url: '', mark_dark_url: '', favicon_url: '', show_name: '', color: '', login_title: '', login_text: '', support_email: '', app_domain: '', ...locationBranding(app, ctx.params.id) };
+      const b = { name: '', logo_url: '', logo_dark_url: '', mark_url: '', mark_dark_url: '', favicon_url: '', show_name: '', color: '', login_title: '', login_text: '', support_email: '', login_effect: '', app_domain: '', ...locationBranding(app, ctx.params.id) };
       return { ...b, app_domain_status: domainStatus(b.app_domain) };
     });
     router.patch('/api/agency/locations/:id/branding', 'admin', (ctx) => {
@@ -162,6 +169,7 @@ export const agencyModule: Module = {
       const b = ctx.body ?? {};
       const next: Partial<Branding> = { ...locationBranding(app, loc.id) };
       for (const k of BRAND_TEXT) if (b[k] !== undefined) next[k] = brandText(k, b[k]);
+      if (b.login_effect !== undefined) next.login_effect = loginEffect(b.login_effect);
       if (b.color !== undefined) {
         if (b.color && !/^#[0-9a-f]{6}$/i.test(b.color)) throw bad('Farbe als #rrggbb');
         next.color = b.color || '';
@@ -185,6 +193,7 @@ export const agencyModule: Module = {
       const b = ctx.body ?? {};
       const next: Branding = { ...cur };
       for (const k of BRAND_TEXT) if (b[k] !== undefined) next[k] = brandText(k, b[k]);
+      if (b.login_effect !== undefined) next.login_effect = loginEffect(b.login_effect);
       if (b.color !== undefined) {
         if (!/^#[0-9a-f]{6}$/i.test(b.color)) throw bad('Farbe als #rrggbb');
         next.color = b.color;

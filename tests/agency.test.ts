@@ -73,6 +73,24 @@ describe('white-label branding', () => {
     expect(t.app.baseUrl()).toBe('http://localhost');
   });
 
+  it('stores the login page animation: known effects only, and a client can follow the agency, switch it off or pick its own', async () => {
+    expect((await t.api.patch('/api/agency/branding', { login_effect: 'constellation' })).data.login_effect).toBe('constellation');
+    expect((await t.api.get('/api/branding')).data.login_effect).toBe('constellation');
+    // something unknown is no effect, never stored as is
+    expect((await t.api.patch('/api/agency/branding', { login_effect: '<script>' })).data.login_effect).toBe('');
+    await t.api.patch('/api/agency/branding', { login_effect: 'constellation' });
+    const loc = (await t.api.post('/api/locations', { name: 'Maison Gatineau' })).data.id;
+    const viaDomain = async () => JSON.parse(await getWithHost('/api/branding', 'crm.maison-gatineau.example')).login_effect;
+    await t.api.patch(`/api/agency/locations/${loc}/branding`, { app_domain: 'crm.maison-gatineau.example' });
+    expect(await viaDomain()).toBe('constellation');
+    expect((await t.api.patch(`/api/agency/locations/${loc}/branding`, { login_effect: 'none' })).data.login_effect).toBe('none');
+    expect(await viaDomain()).toBe('none');
+    await t.api.patch(`/api/agency/locations/${loc}/branding`, { login_effect: '' });
+    expect(await viaDomain()).toBe('constellation');
+    await t.api.patch(`/api/agency/locations/${loc}/branding`, { app_domain: '' });
+    await t.api.patch('/api/agency/branding', { login_effect: '' });
+  });
+
   it('shows the new product name where a saved branding still has the old default "GoHigh"', async () => {
     const row = t.app.db.get('SELECT value FROM agency_settings WHERE key = ?', 'branding');
     const saved = JSON.parse(row.value);

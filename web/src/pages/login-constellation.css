@@ -1,0 +1,3 @@
+/* The login page's "constellation" effect: over the page background, under the login card, never in the way of a click. */
+.login-constellation { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: block; }
+.login.login-fx > .login-card { position: relative; z-index: 1; }

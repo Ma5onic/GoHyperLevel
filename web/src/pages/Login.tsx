@@ -10,6 +10,7 @@ import { resolveDark, usePrefs } from '../theme/store';
 import { PRODUCT_ICON } from '../theme/brand-icon';
 import { serverText, useT } from '../i18n';
 import { LanguageLinks } from '../i18n/LanguageMenu';
+import { LoginConstellation } from './LoginConstellation';
 
 // Passkeys: the WebAuthn helpers (../webauthn) are a chunk of their own – fetched when a passkey is on offer, used on the click.
 // (The support check is the one of webauthn.ts, repeated here so the login page needs no download for it.)
@@ -65,8 +66,10 @@ function Shell({ branding, title, text, children }: { branding: Branding; title:
   const dark = resolveDark(usePrefs().mode);
   const logo = (dark ? branding.logo_dark_url : '') || branding.logo_url;
   const mark = (dark ? branding.mark_dark_url : '') || branding.mark_url;
+  const fx = branding.login_effect === 'constellation';
   return (
-    <div className="login">
+    <div className={fx ? 'login login-fx' : 'login'}>
+      {fx && <LoginConstellation dark={dark} />}
       <div className="card login-card">
         <div className="login-head">
           {/* no wide logo: the uploaded square mark, else the HyperLevel icon (as in the sidebar) – never an initial */}
