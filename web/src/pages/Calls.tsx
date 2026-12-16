@@ -291,6 +291,9 @@ const DAYS: [string, string][] = [
   ['sun', 'Sonntag'],
 ];
 
+/** The languages a phone line can speak, by their own names (the same in every app language). */
+const PHONE_LANG_NAMES: Record<string, string> = { en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch' }; // i18n-ignore (each language by its own name)
+
 export function TelephonySettings() {
   const tx = useT('calls');
   const session = useSession();
@@ -306,9 +309,9 @@ export function TelephonySettings() {
   const setDay = (k: string, p: any) => set({ hours: { ...s.hours, [k]: { ...s.hours[k], ...p } } });
   const tz = session.locations.find((l) => l.id === session.locationId)?.timezone ?? 'Europe/Berlin';
   const save = async () => {
-    const { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, greeting, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_announce_text, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail } = s;
+    const { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, languages, greetings, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_notices, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail } = s;
     const r = await act(
-      () => api.put('/api/telephony/settings', { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, greeting, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_announce_text, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail }),
+      () => api.put('/api/telephony/settings', { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, languages, greetings, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_notices, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail }),
       tx('Gespeichert'),
     );
     if (r) {
@@ -324,6 +327,12 @@ export function TelephonySettings() {
     if (r) setNums(r);
   };
   const d = data.data;
+  // The languages callers hear, in order; none chosen: the server's default language.
+  const langs: string[] = s.languages?.length ? s.languages : [d.default_language ?? 'en'];
+  const otherLangs: string[] = (d.phone_languages ?? Object.keys(PHONE_LANG_NAMES)).filter((l: string) => !langs.includes(l));
+  const langName = (l: string) => PHONE_LANG_NAMES[l] ?? l;
+  const moveUp = (i: number) => set({ languages: langs.map((l, j) => (j === i - 1 ? langs[i] : j === i ? langs[i - 1] : l)) });
+  const several = langs.length > 1;
   return (
     <div className="row" style={{ alignItems: 'flex-start' }}>
       <div className="card" style={{ flex: '1 1 380px' }} data-tour="tel-twilio">
@@ -443,9 +452,38 @@ export function TelephonySettings() {
         <h2 data-tour="tel-voicemail">
           <Icon name="voicemail" size={18} /> {tx('Ansage & Voicemail')}
         </h2>
-        <Field label={tx('Ansage, wenn niemand abnimmt')} hint={tx('Platzhalter: {{location.name}}. Wird mit deutscher Computerstimme vorgelesen.')}>
-          <Textarea value={s.greeting} onChange={(v) => set({ greeting: v })} rows={3} placeholder={d.default_greeting} />
+        <Field
+          label={tx('Sprachen am Telefon')}
+          hint={tx('Ansage, Voicemail-Begrüßung und Aufzeichnungshinweis werden in jeder Sprache vorgelesen, in dieser Reihenfolge und jeweils mit einer passenden Stimme (z. B. Englisch und Französisch in Kanada, Englisch und Spanisch in den USA).')}
+        >
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6, alignItems: 'center' }} data-testid="tel-languages">
+            {langs.map((l, i) => (
+              <span key={l} className="row" style={{ gap: 2, alignItems: 'center' }}>
+                <Badge tone="blue">
+                  {i + 1}. {langName(l)}
+                </Badge>
+                {i > 0 && (
+                  <button type="button" className="btn small ghost" onClick={() => moveUp(i)} aria-label={tx('{l} nach vorn', { l: langName(l) })} title={tx('{l} nach vorn', { l: langName(l) })}>
+                    ↑
+                  </button>
+                )}
+                {several && (
+                  <button type="button" className="btn small ghost" onClick={() => set({ languages: langs.filter((x) => x !== l) })} aria-label={tx('{l} entfernen', { l: langName(l) })} title={tx('{l} entfernen', { l: langName(l) })}>
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+            {otherLangs.length > 0 && (
+              <Select value="" onChange={(v) => v && set({ languages: [...langs, v] })} options={otherLangs.map((l) => [l, langName(l)] as [string, string])} placeholder={tx('Sprache hinzufügen')} aria={tx('Sprache hinzufügen')} />
+            )}
+          </div>
         </Field>
+        {langs.map((l) => (
+          <Field key={l} label={several ? tx('Ansage, wenn niemand abnimmt ({l})', { l: langName(l) }) : tx('Ansage, wenn niemand abnimmt')} hint={tx('Platzhalter: {{location.name}}. Leer: die Standardansage dieser Sprache.')}>
+            <Textarea value={s.greetings?.[l] ?? ''} onChange={(v) => set({ greetings: { ...(s.greetings ?? {}), [l]: v } })} rows={3} maxLength={1000} placeholder={d.default_greetings?.[l] ?? d.default_greeting} />
+          </Field>
+        ))}
         <Check checked={s.voicemail} onChange={(v) => set({ voicemail: v })} label={tx('Nach der Ansage eine Voicemail aufnehmen')} />
         {s.voicemail && (
           <MoreFields id="tel-voicemail" values={[s.transcribe]}>
@@ -468,9 +506,17 @@ export function TelephonySettings() {
           <div data-tour="tel-notice">
             <Check checked={s.record_announce} onChange={(v) => set({ record_announce: v })} label={tx('Vor der Aufzeichnung ansagen, dass das Gespräch aufgezeichnet wird (empfohlen)')} />
             {s.record_announce ? (
-              <Field label={tx('Wortlaut des Hinweises')} hint={tx('Wird allen Beteiligten vorgelesen, bevor verbunden wird – bei eingehenden Anrufen dem Anrufer, bei ausgehenden der angerufenen Person. Leer: die Standardansage.')}>
-                <Textarea value={s.record_announce_text} onChange={(v) => set({ record_announce_text: v })} rows={3} maxLength={500} placeholder={d.default_record_notice} />
-              </Field>
+              <>
+                {langs.map((l) => (
+                  <Field
+                    key={l}
+                    label={several ? tx('Wortlaut des Hinweises ({l})', { l: langName(l) }) : tx('Wortlaut des Hinweises')}
+                    hint={tx('Wird allen Beteiligten vorgelesen, bevor verbunden wird – bei eingehenden Anrufen dem Anrufer, bei ausgehenden der angerufenen Person. Leer: die Standardansage.')}
+                  >
+                    <Textarea value={s.record_notices?.[l] ?? ''} onChange={(v) => set({ record_notices: { ...(s.record_notices ?? {}), [l]: v } })} rows={3} maxLength={500} placeholder={d.default_record_notices?.[l] ?? d.default_record_notice} />
+                  </Field>
+                ))}
+              </>
             ) : (
               <p className="voice-warn small">{tx('Ohne Hinweis dürfen Gespräche nur aufgezeichnet werden, wenn alle Beteiligten vorher zugestimmt haben (§ 201 StGB). Bei Anrufen aus dem Browser-Telefon und beim Power-Dialer gilt dasselbe.')}</p>
             )}

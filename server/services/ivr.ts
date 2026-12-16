@@ -1,7 +1,7 @@
 import { bad } from '../core/http.js';
 import { normalizePhone } from '../core/util.js';
 import { addDaysYmd, hmInTz, weekdayKey, ymdInTz, type DayKey } from '../core/time.js';
-import { E164, attrs, say, twiml, xml } from './twilio.js';
+import { E164, attrs, say, twiml, xml, type Spoken } from './twilio.js';
 
 /**
  * Pure building blocks of the telephone menu (IVR): the flow definition and its validation, schedules with
@@ -454,8 +454,8 @@ export function scheduleState(s: Schedule, tz: string, at = new Date()): Schedul
 
 // --- TwiML of the interactive nodes -----------------------------------------------------------------------------
 
-/** What a caller hears: a recorded file when there is one, else the text read by the German voice. */
-export const speech = (text: string, audioUrl?: string) => (audioUrl ? `<Play>${xml(audioUrl)}</Play>` : say(text));
+/** What a caller hears: a recorded file when there is one, else the text read by the voice of its language. */
+export const speech = (text: Spoken, audioUrl?: string) => (audioUrl ? `<Play>${xml(audioUrl)}</Play>` : say(text));
 
 /** The inner part of a TwiML response (so an announcement can be put in front of another node's TwiML). */
 export const innerOf = (t: string) => t.replace(/^<\?xml[^>]*\?>\s*/, '').replace(/^<Response>/, '').replace(/<\/Response>\s*$/, '');

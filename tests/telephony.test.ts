@@ -319,4 +319,33 @@ describe('telephony (Twilio Voice)', () => {
     expect(res.result.structuredContent.calls).toHaveLength(1);
     expect(res.result.structuredContent.calls[0]).toMatchObject({ status: 'voicemail', transcription: 'Bitte um Rückruf wegen Angebot', has_recording: true });
   });
+  it('reads the greeting and the closing line in every language of the line, each with its own voice', async () => {
+    // Bilingual line (Quebec: French first). The old single greeting stays the German one (default language here).
+    const saved = (await t.api.put('/api/telephony/settings', { hours_mode: 'never', languages: ['fr', 'en', 'xx', 'fr'], greetings: { en: 'Hi, this is {{location.name}}.' } })).data;
+    expect(saved.languages).toEqual(['fr', 'en']);
+    expect(saved.greetings).toMatchObject({ de: 'Hier ist {{location.name}}. Bitte sprechen Sie nach dem Ton.', en: 'Hi, this is {{location.name}}.' });
+    expect(saved.default_greetings.fr).toContain('vous avez joint {{location.name}}');
+    expect(saved.phone_languages).toEqual(['en', 'fr', 'es', 'de']);
+    const r = await hook('voice', { CallSid: callSid(8913), From: '+4917022223', To: TWILIO_NUMBER });
+    const fr = r.text.indexOf('<Say voice="Polly.Chantal" language="fr-CA">Bonjour, vous avez joint Testfirma.');
+    const en = r.text.indexOf('<Say voice="Polly.Joanna" language="en-US">Hi, this is Testfirma.</Say>');
+    expect(fr).toBeGreaterThan(-1);
+    expect(en).toBeGreaterThan(fr);
+    expect(r.text.indexOf('<Record')).toBeGreaterThan(en);
+    expect(r.text).toContain('Nous n’avons reçu aucun message. Au revoir.</Say><Say voice="Polly.Joanna" language="en-US">We did not receive a message. Goodbye.</Say><Hangup/>');
+    expect(r.text).not.toContain('Polly.Vicki');
+
+    // The recording notice follows the same languages; an old single notice belongs to the default language.
+    await t.api.put('/api/telephony/settings', { hours_mode: 'always', record_inbound: true, record_announce: true, record_notices: { en: 'This call is recorded.' } });
+    const d = await hook('voice', { CallSid: callSid(8914), From: '+4917022224', To: TWILIO_NUMBER });
+    expect(d.text).toContain('<Say voice="Polly.Chantal" language="fr-CA">Cet appel est enregistré');
+    expect(d.text).toContain('<Say voice="Polly.Joanna" language="en-US">This call is recorded.</Say><Dial');
+
+    // Back to one language (the default): exactly what was there before.
+    await t.api.put('/api/telephony/settings', { hours_mode: 'never', languages: [], record_inbound: false, record_notices: { en: '' } });
+    const one = await hook('voice', { CallSid: callSid(8915), From: '+4917022225', To: TWILIO_NUMBER });
+    expect(one.text).toContain('<Say voice="Polly.Vicki" language="de-DE">Hier ist Testfirma. Bitte sprechen Sie nach dem Ton.</Say>');
+    expect(one.text).not.toContain('Polly.Chantal');
+    expect(one.text).not.toContain('Polly.Joanna');
+  });
 });

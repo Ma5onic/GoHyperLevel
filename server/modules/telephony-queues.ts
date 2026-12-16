@@ -22,7 +22,7 @@ import {
 } from '../services/call-groups.js';
 import { isAway, peopleOf } from '../services/team-people.js';
 import { dialTwiml, hangup, isOpen, say, twiml } from '../services/twilio.js';
-import { recordNotice, twilioRequest, type CallRouteInput, type Config } from './telephony.js';
+import { everyLang, firstLang, phoneLangs, recordNotice, spokenJoin, telephonyConfig, twilioRequest, type CallRouteInput, type Config } from './telephony.js';
 import { audioOf, audioUrl, defaultHoldUrl } from './telephony-audio.js';
 
 /**
@@ -131,7 +131,7 @@ export const telephonyQueuesModule: Module = {
     const hold = (loc: LocationRow, g: GroupRow, q: QueueCall): string => {
       const music = audioOf(app, loc.id, g.data.hold_audio_id);
       return holdTwiml({
-        position: g.data.announce_position ? positionText(position(q)) : '',
+        position: g.data.announce_position ? positionText(position(q), phoneLangs(telephonyConfig(app, loc.id).s)) : '',
         musicUrl: music ? audioUrl(app, music) : defaultHoldUrl(app),
         redirect: `${hook('group-wait', loc.id)}?q=${q.id}`,
       });
@@ -150,11 +150,11 @@ export const telephonyQueuesModule: Module = {
       switch (o.kind) {
         case 'voicemail': {
           finish(q, 'voicemail');
-          return kit().voicemail(loc, cfg, callRow(call.id), { greeting: o.say || 'Leider ist gerade niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton eine Nachricht – wir rufen zurück.', box: o.box || g.name, record: true });
+          return kit().voicemail(loc, cfg, callRow(call.id), { greeting: o.say ? firstLang(cfg.s, o.say) : everyLang(cfg.s, 'Leider ist gerade niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton eine Nachricht – wir rufen zurück.'), box: o.box || g.name, record: true });
         }
         case 'number': {
           finish(q, 'overflow');
-          return dialTwiml({ numbers: [o.number], timeout: cfg.s.ring_timeout, action: hook('voice-dial', loc.id), record: cfg.s.record_inbound, recordingCallback: `${hook('voice-recording', loc.id)}?kind=dial`, announce: [o.say, cfg.s.record_inbound && cfg.s.record_announce ? recordNotice(cfg.s) : ''].filter(Boolean).join(' ') });
+          return dialTwiml({ numbers: [o.number], timeout: cfg.s.ring_timeout, action: hook('voice-dial', loc.id), record: cfg.s.record_inbound, recordingCallback: `${hook('voice-recording', loc.id)}?kind=dial`, announce: spokenJoin(firstLang(cfg.s, o.say), cfg.s.record_inbound && cfg.s.record_announce && recordNotice(cfg.s)) });
         }
         case 'group': {
           finish(q, 'overflow');
@@ -221,7 +221,7 @@ export const telephonyQueuesModule: Module = {
         q = db.get('SELECT * FROM queue_calls WHERE call_id = ? AND group_id = ?', i.call.id, g.id);
       }
       const row = qrow(q.id)!;
-      return attempt(i.loc, i.cfg, g, row, i.call, say(g.data.welcome));
+      return attempt(i.loc, i.cfg, g, row, i.call, say(firstLang(i.cfg.s, g.data.welcome)));
     }
     app.services.callGroups = { enter };
 

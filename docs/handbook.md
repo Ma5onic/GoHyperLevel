@@ -38,7 +38,7 @@ Password, two-factor sign-in, devices, who has access – and where credentials 
 7. **Who has access?** *(Settings → Team)* – Delete the accounts of former staff and check who is an **admin**. Every admin should have the green 2FA mark – otherwise “Reset 2FA” and have them set it up again.
 8. **Handover status** *(Academy)* – This shows at a glance who is still without 2FA, what is set up and what is missing. We come back to it at the end.
 9. **Keys for Claude & co.** *(Agency → API & MCP)* – Agency keys let Claude (MCP) and other programs access the system. Delete unknown or old keys; new ones are shown only once – straight into the password manager.
-10. **Sub-account API keys** *(Settings → API & webhooks)* – The same for each sub-account: delete anything you don't recognise. “Last used” shows what is still needed.
+10. **Sub-account API keys** *(Settings → API & webhooks)* – The same for each sub-account: delete anything you don't recognize. “Last used” shows what is still needed.
 11. **Accounts outside HyperLevel** – List every account that belongs to the company: domain registrar, server (e.g. Hostinger), Stripe, Twilio, Meta, Google, Anthropic, e-mail mailbox. For each one: credentials in the password manager, 2FA on, billing and contact e-mail up to date.
 
 **What you have learnt:**
@@ -292,7 +292,7 @@ More: [Service: tickets, SLAs & more](helpdesk.md)
 
 AI assistant in the inbox and chat, AI phone agent and the Claude tools (MCP). *(about 20 minutes)*
 
-1. **AI assistant** *(Settings → AI assistant)* – Claude suggests replies in the inbox, summarises and can answer in the website chat. At the top: on/off, model, usage.
+1. **AI assistant** *(Settings → AI assistant)* – Claude suggests replies in the inbox, summarizes and can answer in the website chat. At the top: on/off, model, usage.
 2. **Key & costs** – The Anthropic key runs through the company's Anthropic account – check who owns it and where the invoice goes.
 3. **Keeping knowledge up to date** – If prices, services or opening hours change, update them here – otherwise the assistant tells people outdated things.
 4. **In the inbox** *(Conversations)* – Suggestions appear next to the thread. Nothing is ever sent automatically.
@@ -435,7 +435,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Team inbox: assign, snooze, add notes** (13 steps, about 7 min.) – Who does what: views, assignees, status, snoozing, internal notes, response deadlines and the rules for new conversations.
 - **Team calendars: round robin, questions, payment, video** (13 steps, about 8 min.) – Distribute bookings across the team, ask questions, take payment at booking, create video links and use routing forms.
 - **Project planning: projects, board & Gantt** (15 steps, about 8 min.) – Plan projects with tasks, subtasks and dependencies – as a list, board, calendar or Gantt chart.
-- **Time tracking: timer, timesheets, billing** (14 steps, about 6 min.) – Record time with a timer or afterwards, approve weeks, analyse reports and turn them into invoices.
+- **Time tracking: timer, timesheets, billing** (14 steps, about 6 min.) – Record time with a timer or afterwards, approve weeks, analyze reports and turn them into invoices.
 - **Reports & dashboards** (11 steps, about 7 min.) – Dashboard from a template, period and filters, sharing, sending by e-mail – and building your own reports.
 - **Companies** (12 steps, about 6 min.) – Company list with views, automatic matching by e-mail domain, the company page with links – and merging duplicates.
 - **Custom objects & associations** (14 steps, about 7 min.) – Your own record types such as vehicles or contracts: object builder, records and associations with labels.
@@ -455,7 +455,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Social Planner** (5 steps, about 4 min.) – Schedule posts for Instagram, Facebook, LinkedIn & co. – in a monthly calendar.
 - **Video studio** (8 steps, about 5 min.) – AI-picked shorts with subtitles from long videos – review, adjust and schedule them in the Social Planner.
 - **Attribution & advertising** (9 steps, about 6 min.) – Where leads and revenue come from – UTM, campaigns, funnels – plus cost per lead and ROAS from Meta/Google Ads.
-- **Affiliates (partner programme)** (8 steps, about 5 min.) – Partners recommend you with their own link – approve and pay out commissions.
+- **Affiliates (partner program)** (8 steps, about 5 min.) – Partners recommend you with their own link – approve and pay out commissions.
 - **Workflows: finding and configuring steps** (12 steps, about 6 min.) – Over 130 actions and over 140 triggers: picker with search and help, forms per step, triggers by topic and filters for every trigger.
 - **Workflows: testing, versions and sharing** (9 steps, about 5 min.) – Test with sample data, read the log for each step, publish drafts, restore versions and exchange workflows as JSON.
 - **Lead scoring: MQL & SQL** (12 steps, about 7 min.) – Points for matching properties and activity, thresholds such as MQL and SQL, decay – and the score on the contact and in the contact list.
@@ -479,7 +479,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 
 ### Revenue
 
-- **Invoices & quotes** (15 steps, about 7 min.) – Write an invoice, finalise it, send it as PDF/XRechnung, record payments, cancel – GoBD-compliant, with quotes and subscriptions.
+- **Invoices & quotes** (15 steps, about 7 min.) – Write an invoice, finalize it, send it as PDF/XRechnung, record payments, cancel – GoBD-compliant, with quotes and subscriptions.
 - **Products & buy links** (7 steps, about 5 min.) – Create services with prices – and sell them with Stripe as a /buy/… page, including order bump and upsell.
 - **Connecting Stripe & order bumps** (5 steps, about 5 min.) – Online payment by card, SEPA, Apple/Google Pay – keys, webhook, test mode, order bump and upsell.
 - **Signing contracts online** (5 steps, about 4 min.) – Templates with placeholders, a link for signing, checksum and log.
@@ -490,7 +490,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Dunning: failed payments and overdue invoices** (14 steps, about 8 min.) – Catch failed subscription payments, chase overdue invoices and let customers manage their own subscriptions.
 - **SEPA: direct debit without a payment provider** (12 steps, about 7 min.) – Collect mandates, collect open invoices by direct debit, record returned debits and create credit transfer files for suppliers.
 - **Quotes: from deal to signature** (11 steps, about 8 min.) – Line items on the deal, a quote with options and a deposit, online signature and invoice.
-- **Accounting: Lexware Office & sevDesk** (6 steps, about 4 min.) – Finalised invoices go to Lexware Office or sevDesk by themselves, incoming payments come back – and won deals go to Google Ads if you want.
+- **Accounting: Lexware Office & sevDesk** (6 steps, about 4 min.) – Finalized invoices go to Lexware Office or sevDesk by themselves, incoming payments come back – and won deals go to Google Ads if you want.
 
 ### Reputation
 
@@ -506,12 +506,12 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 
 ### AI
 
-- **Analysing conversations: summary, tasks, scorecards** (9 steps, about 6 min.) – Transcribe and analyse recorded calls and meeting recordings: summary, tasks, sentiment, talk ratio, filler words – and rate them with scorecards.
-- **Setting up the AI assistant** (10 steps, about 6 min.) – Claude suggests replies, summarises and looks after the website chat – with its own key and a monthly limit.
+- **Analyzing conversations: summary, tasks, scorecards** (9 steps, about 6 min.) – Transcribe and analyze recorded calls and meeting recordings: summary, tasks, sentiment, talk ratio, filler words – and rate them with scorecards.
+- **Setting up the AI assistant** (10 steps, about 6 min.) – Claude suggests replies, summarizes and looks after the website chat – with its own key and a monthly limit.
 - **AI phone agent** (6 steps, about 5 min.) – Claude answers calls, books appointments, takes messages and transfers calls.
 - **Connecting AI tools (Codex, ChatGPT, Claude)** (10 steps, about 5 min.) – Codex, Claude Code, Cursor, ChatGPT and Claude.ai work directly with HyperLevel – with their own key or by signing in (OAuth).
 - **Claude tools (MCP)** (5 steps, about 4 min., agency) – Claude & co. work directly with HyperLevel: contacts, deals, inbox, blog drafts, reports.
-- **The AI agent** (10 steps, about 5 min.) – An AI employee on every page: searches, summarises, creates records and gets tasks done – with confirmation before any change.
+- **The AI agent** (10 steps, about 5 min.) – An AI employee on every page: searches, summarizes, creates records and gets tasks done – with confirmation before any change.
 - **AI providers (BYOK)** (8 steps, about 4 min.) – Any model with your own key: OpenAI, Anthropic, Gemini, OpenRouter, Groq, local models, fal.ai, kie.ai and more.
 - **AI Studio: build apps in the chat (beta)** (5 steps, about 3 min.) – With your own Claude, OpenAI or OpenRouter key, build small apps and websites in the chat, check them in the preview and publish them at their own address.
 - **AI studio: images, videos & voice** (12 steps, about 5 min.) – Generate images, videos, music and speech with your own AI provider (fal.ai, kie.ai, Replicate, OpenAI, Gemini, ElevenLabs …) – with any model.
@@ -527,7 +527,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Connecting a mailbox: Gmail & Outlook** (12 steps, about 5 min.) – Connect Gmail or Outlook directly: e-mails in the inbox, reply from HyperLevel in the same thread, archive, labels, drafts and scheduled sending.
 - **Spatial mode and XR: working with gaze, pinch and headset** (9 steps, about 5 min.) – Large targets for Vision Pro, Quest and Android XR, four pages side by side on the headset's giant screen – and boards as floating panels in the room.
 - **Securing your account** (6 steps, about 4 min.) – Password, two-factor sign-in, signed-in devices and light/dark.
-- **Customising the look** (11 steps, about 5 min.) – Theme, accent colour, area colours, narrow sidebar, icon pack and which areas appear in the menu.
+- **Customizing the look** (11 steps, about 5 min.) – Theme, accent colour, area colours, narrow sidebar, icon pack and which areas appear in the menu.
 - **App & push notifications** (5 steps, about 3 min.) – Install HyperLevel as an app and get push notifications for messages, website outages, tasks and payments.
 - **Settings: the basics** (11 steps, about 7 min.) – Company details, e-mail and SMS sending, invoice details, custom fields & tags, API.
 - **Consent & legal** (11 steps, about 8 min.) – Collect consent with proof, cookie banner, legal texts and an order page under German law – as a draft, not as legal advice.

@@ -25,11 +25,12 @@ import {
   validTwilioSignature,
   voicemailTwiml,
   type Hours,
+  type Spoken,
   type HoursMode,
 } from '../services/twilio.js';
 import { openSecret, sealSecret } from './mail-sync.js';
 import type { Tool } from './mcp.js';
-import { ct } from '../i18n/content.js';
+import { PHONE_LANGS, defaultPhoneLang, phoneDefaults, phoneLangList, phoneText, type PhoneLang } from '../i18n/phone.js';
 
 /**
  * Telephony over Twilio Voice: click-to-call (your phone rings first, then the contact is bridged),
@@ -38,8 +39,10 @@ import { ct } from '../i18n/content.js';
  * calls fire workflow triggers (e.g. "missed call text-back" with the existing SMS action).
  */
 
-export const DEFAULT_GREETING =
-  ct('Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.');
+const GREETING_DE = 'Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.';
+const RECORD_NOTICE_DE = 'Dieses Gespräch wird zur Qualitätssicherung aufgezeichnet. Wenn Sie damit nicht einverstanden sind, beenden Sie bitte jetzt das Gespräch.';
+/** The default greeting in the server's default phone language (see `greetingParts` for every language of a line). */
+export const DEFAULT_GREETING = phoneText(GREETING_DE, defaultPhoneLang());
 
 export interface TelephonySettings {
   account_sid: string;
@@ -48,7 +51,15 @@ export interface TelephonySettings {
   ring_timeout: number;
   hours_mode: HoursMode;
   hours: Hours;
+  /** Legacy: the greeting in the default phone language. Kept in step with `greetings[defaultPhoneLang()]`. */
   greeting: string;
+  /**
+   * The languages callers hear, in the order they are read (e.g. ['fr', 'en'] in Quebec). Empty: the default phone
+   * language (PGHL_LANGUAGE). Every announcement is read once per language, each with its own voice.
+   */
+  languages: PhoneLang[];
+  /** Own greeting per language; empty: that language's default greeting. */
+  greetings: Partial<Record<PhoneLang, string>>;
   voicemail: boolean;
   max_length: number;
   transcribe: boolean;
@@ -59,6 +70,8 @@ export interface TelephonySettings {
   /** Tell every party that the call is recorded (German law: all parties must know) – played before the connection. */
   record_announce: boolean;
   record_announce_text: string;
+  /** Own recording notice per language; empty: that language's default notice. */
+  record_notices: Partial<Record<PhoneLang, string>>;
   /** Delete recordings (at Twilio too) after this many days; 0 = keep. */
   retention_recordings_days: number;
   retention_voicemail_days: number;
@@ -72,6 +85,8 @@ const DEFAULTS: TelephonySettings = {
   hours_mode: 'hours',
   hours: DEFAULT_HOURS,
   greeting: '',
+  languages: [],
+  greetings: {},
   voicemail: true,
   max_length: 120,
   transcribe: false,
@@ -81,13 +96,32 @@ const DEFAULTS: TelephonySettings = {
   notify_voicemail: true,
   record_announce: true,
   record_announce_text: '',
+  record_notices: {},
   retention_recordings_days: 0,
   retention_voicemail_days: 0,
 };
 
-export const DEFAULT_RECORD_NOTICE = ct('Dieses Gespräch wird zur Qualitätssicherung aufgezeichnet. Wenn Sie damit nicht einverstanden sind, beenden Sie bitte jetzt das Gespräch.');
-/** What is said before a recorded call is connected. */
-export const recordNotice = (s: Pick<TelephonySettings, 'record_announce_text'>) => s.record_announce_text.trim() || DEFAULT_RECORD_NOTICE;
+export const DEFAULT_RECORD_NOTICE = phoneText(RECORD_NOTICE_DE, defaultPhoneLang());
+
+type LangSettings = Partial<Pick<TelephonySettings, 'languages' | 'greetings' | 'greeting' | 'record_notices' | 'record_announce_text'>>;
+/** The languages a line speaks, in order (never empty). */
+export const phoneLangs = (s: LangSettings): PhoneLang[] => (s.languages?.length ? s.languages : [defaultPhoneLang()]);
+/** Own text of one language; the legacy single field counts for the default language. */
+const own = (map: Partial<Record<PhoneLang, string>> | undefined, legacy: string | undefined, lang: PhoneLang) =>
+  (map?.[lang] ?? '').trim() || (lang === defaultPhoneLang() ? (legacy ?? '').trim() : '');
+/** What is said before a recorded call is connected: the notice in every language of the line. */
+export const recordNotice = (s: LangSettings): Spoken =>
+  phoneLangs(s).map((lang) => ({ lang, text: own(s.record_notices, s.record_announce_text, lang) || phoneText(RECORD_NOTICE_DE, lang) }));
+/** The voicemail greeting in every language of the line (placeholders not yet filled). */
+export const greetingParts = (s: LangSettings): { lang: PhoneLang; text: string }[] =>
+  phoneLangs(s).map((lang) => ({ lang, text: own(s.greetings, s.greeting, lang) || phoneText(GREETING_DE, lang) }));
+/** A text someone typed (an IVR prompt, a queue welcome …): read once, by the voice of the line's first language. */
+export const firstLang = (s: LangSettings, text: string | undefined): Spoken => [{ lang: phoneLangs(s)[0], text: text ?? '' }];
+/** A fixed German phone line in every language of the line. */
+export const everyLang = (s: LangSettings, de: string, vars: Record<string, string> = {}): Spoken => phoneLangs(s).map((lang) => ({ lang, text: phoneText(de, lang, vars) }));
+/** Several spoken parts one after the other (empty parts are skipped). */
+export const spokenJoin = (...parts: (Spoken | undefined | false)[]): { lang: PhoneLang; text: string }[] =>
+  parts.flatMap((p) => (!p ? [] : typeof p === 'string' ? (p.trim() ? [{ lang: defaultPhoneLang(), text: p }] : []) : p.filter((x) => x.text.trim())));
 
 const MASK = '••••••';
 const FINAL = ['completed', 'missed', 'voicemail', 'busy', 'no-answer', 'failed', 'canceled'];
@@ -111,6 +145,10 @@ export function telephonyConfig(app: App, locationId: string): Config {
   const row = parseJson(app.db.get('SELECT * FROM telephony_settings WHERE location_id = ?', locationId), ['data']);
   const s: TelephonySettings = { ...DEFAULTS, ...(row?.data ?? {}) };
   s.hours = { ...DEFAULT_HOURS, ...(s.hours ?? {}) };
+  s.languages = phoneLangList(s.languages);
+  // Saved before there were languages: the single texts belong to the default language.
+  s.greetings = { ...(s.greeting.trim() ? { [defaultPhoneLang()]: s.greeting } : {}), ...(s.greetings ?? {}) };
+  s.record_notices = { ...(s.record_announce_text.trim() ? { [defaultPhoneLang()]: s.record_announce_text } : {}), ...(s.record_notices ?? {}) };
   const sms = app.location(locationId)?.settings.sms ?? {};
   const smsTwilio = sms.provider === 'twilio' && !!sms.accountSid;
   let token = '';
@@ -173,10 +211,32 @@ function cleanSettings(b: any, cur: TelephonySettings): TelephonySettings {
       }),
     ) as Hours;
   }
-  if (b.greeting !== undefined) s.greeting = str(b.greeting, 'Ansage', { max: 1000 });
+  if (b.languages !== undefined) s.languages = phoneLangList(b.languages);
+  const texts = (v: unknown, field: string, max: number, cur: Partial<Record<PhoneLang, string>>) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad(`${field} ungültig`);
+    const out: Partial<Record<PhoneLang, string>> = { ...cur };
+    for (const l of PHONE_LANGS) if ((v as any)[l] !== undefined) out[l] = str((v as any)[l], field, { max });
+    return out;
+  };
+  const def = defaultPhoneLang();
+  if (b.greeting !== undefined) {
+    s.greeting = str(b.greeting, 'Ansage', { max: 1000 });
+    s.greetings = { ...(s.greetings ?? {}), [def]: s.greeting };
+  }
+  if (b.greetings !== undefined) {
+    s.greetings = texts(b.greetings, 'Ansage', 1000, s.greetings ?? {});
+    s.greeting = s.greetings[def] ?? '';
+  }
   if (b.max_length !== undefined) s.max_length = clamp(b.max_length, 10, 600, 120);
   for (const k of ['voicemail', 'transcribe', 'record_inbound', 'record_outbound', 'notify_missed', 'notify_voicemail', 'record_announce'] as const) if (b[k] !== undefined) s[k] = !!b[k];
-  if (b.record_announce_text !== undefined) s.record_announce_text = str(b.record_announce_text, 'Aufzeichnungs-Hinweis', { max: 500 });
+  if (b.record_announce_text !== undefined) {
+    s.record_announce_text = str(b.record_announce_text, 'Aufzeichnungs-Hinweis', { max: 500 });
+    s.record_notices = { ...(s.record_notices ?? {}), [def]: s.record_announce_text };
+  }
+  if (b.record_notices !== undefined) {
+    s.record_notices = texts(b.record_notices, 'Aufzeichnungs-Hinweis', 500, s.record_notices ?? {});
+    s.record_announce_text = s.record_notices[def] ?? '';
+  }
   if (b.retention_recordings_days !== undefined) s.retention_recordings_days = clamp(b.retention_recordings_days, 0, 3650, 0);
   if (b.retention_voicemail_days !== undefined) s.retention_voicemail_days = clamp(b.retention_voicemail_days, 0, 3650, 0);
   return s;
@@ -565,6 +625,11 @@ export const telephonyModule: Module = {
         missing: cfg.missing,
         default_greeting: DEFAULT_GREETING,
         default_record_notice: DEFAULT_RECORD_NOTICE,
+        /** Everything the language picker needs: the choices, the default language and each language's default texts. */
+        phone_languages: PHONE_LANGS,
+        default_language: defaultPhoneLang(),
+        default_greetings: phoneDefaults(GREETING_DE),
+        default_record_notices: phoneDefaults(RECORD_NOTICE_DE),
         webhooks: { voice: hook('voice', locationId), status: hook('voice-status', locationId) },
       };
     };
@@ -726,7 +791,7 @@ export const telephonyModule: Module = {
       const params: [string, string][] = [
         ['To', cfg.forward[0]],
         ['From', from],
-        ['Twiml', bridgeTwiml({ announce: `Verbinde mit ${contactName(contact)}.`, callerId: from, number: to, action: hook('voice-dial', ctx.locationId), record, recordingCallback: `${hook('voice-recording', ctx.locationId)}?kind=dial`, announceUrl: cfg.s.record_announce ? hook('voice-announce', ctx.locationId) : undefined })],
+        ['Twiml', bridgeTwiml({ announce: everyLang({ languages: phoneLangs(cfg.s).slice(0, 1) }, 'Verbinde mit {name}.', { name: contactName(contact) }), callerId: from, number: to, action: hook('voice-dial', ctx.locationId), record, recordingCallback: `${hook('voice-recording', ctx.locationId)}?kind=dial`, announceUrl: cfg.s.record_announce ? hook('voice-announce', ctx.locationId) : undefined })],
         ['StatusCallback', hook('voice-status', ctx.locationId)],
         ['StatusCallbackMethod', 'POST'],
         ...['initiated', 'ringing', 'answered', 'completed'].map((e): [string, string] => ['StatusCallbackEvent', e]),
@@ -797,13 +862,14 @@ export const telephonyModule: Module = {
       });
     const callBySid = (loc: string, sid: string | undefined) => (sid ? db.get<CallRow>('SELECT * FROM calls WHERE location_id = ? AND sid = ?', loc, sid) : undefined);
     /** Greeting + voicemail recording. An IVR branch brings its own greeting, mailbox name and `record` (a branch always records). */
-    const voicemail = (loc: LocationRow, cfg: Config, call: CallRow, o: { greeting?: string; box?: string; record?: boolean } = {}) => {
-      const greeting = render(o.greeting || cfg.s.greeting || DEFAULT_GREETING, { location: loc });
+    const voicemail = (loc: LocationRow, cfg: Config, call: CallRow, o: { greeting?: Spoken; box?: string; record?: boolean } = {}) => {
+      const parts = o.greeting ? (typeof o.greeting === 'string' ? firstLang(cfg.s, o.greeting) : o.greeting) : greetingParts(cfg.s);
+      const greeting = spokenJoin(parts).map((p) => ({ ...p, text: render(p.text, { location: loc }) }));
       const record = o.record ?? cfg.s.voicemail;
       // Without voicemail the caller only hears the greeting – the call counts as missed right away.
       if (!record) finalizeCall(app, call, 'missed');
       const action = `${hook('voice-recording', loc.id)}${o.box ? `?box=${encodeURIComponent(o.box.slice(0, 80))}` : ''}`;
-      return voicemailTwiml({ greeting, record, maxLength: cfg.s.max_length, action, transcribe: cfg.s.transcribe });
+      return voicemailTwiml({ greeting, record, maxLength: cfg.s.max_length, action, transcribe: cfg.s.transcribe, langs: phoneLangs(cfg.s) });
     };
     const isOpenNow = (loc: LocationRow, cfg: Config) => isOpen(cfg.s.hours_mode, cfg.s.hours, loc.timezone);
     /** Nobody took the call: the KI-Telefonagent (if it wants it), otherwise greeting + voicemail. */

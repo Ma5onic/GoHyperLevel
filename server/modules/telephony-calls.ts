@@ -5,7 +5,8 @@ import { CALL_SID, holdRoom, resumeTwiml } from '../services/browser-phone.js';
 import { contactName, getContact, logActivity } from '../services/contacts.js';
 import { peopleOf } from '../services/team-people.js';
 import { E164, RECORDING_SID, attrs, hangup, say, twiml, xml } from '../services/twilio.js';
-import { finalizeCall, isOwnNumber, syncMessage, telephonyConfig, twilioRequest, type Config } from './telephony.js';
+import { phoneText } from '../i18n/phone.js';
+import { finalizeCall, isOwnNumber, phoneLangs, syncMessage, telephonyConfig, twilioRequest, type Config } from './telephony.js';
 
 /**
  * What a person does during and after a call: notes written while talking, handing the call over and the retention period of
@@ -207,9 +208,12 @@ export const telephonyCallsModule: Module = {
         }
       } else {
         const contact = call.contact_id ? getContact(app, ctx.locationId, call.contact_id) : undefined;
-        const who = contact && (contact.first_name || contact.last_name) ? contactName(contact) : (call.direction === 'in' ? call.from_number : call.to_number) || 'einer unbekannten Nummer';
+        // Read to a team member: the line's first language.
+        const lang = phoneLangs(cfg.s)[0];
+        const who = contact && (contact.first_name || contact.last_name) ? contactName(contact) : (call.direction === 'in' ? call.from_number : call.to_number) || phoneText('einer unbekannten Nummer', lang);
+        const intro = phoneText(call.direction === 'in' ? 'Übergabe eines Anrufs von {who}.' : 'Übergabe eines Anrufs an {who}.', lang, { who });
         const screening = twiml(
-          `<Gather${attrs({ input: 'dtmf', numDigits: 1, timeout: 10, action: q('accept'), method: 'POST' })}>${say(`Übergabe eines Anrufs ${call.direction === 'in' ? 'von' : 'an'} ${who}.${note ? ` ${note}.` : ''} Drücken Sie die 1, um das Gespräch anzunehmen.`)}</Gather>${say('Es wurde keine Taste gedrückt. Auf Wiederhören.')}<Hangup/>`,
+          `<Gather${attrs({ input: 'dtmf', numDigits: 1, timeout: 10, action: q('accept'), method: 'POST' })}>${say([{ lang, text: `${intro}${note ? ` ${note}.` : ''} ${phoneText('Drücken Sie die 1, um das Gespräch anzunehmen.', lang)}` }])}</Gather>${say([{ lang, text: phoneText('Es wurde keine Taste gedrückt. Auf Wiederhören.', lang) }])}<Hangup/>`,
         );
         db.insert('call_transfers', t);
         try {

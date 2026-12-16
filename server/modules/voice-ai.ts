@@ -217,7 +217,8 @@ export const voiceAiModule: Module = {
         return hangUp(s, line);
       }
       // Telephony's recording hook stores it as the call's voicemail (call.voicemail → session ends).
-      const vm = voicemailTwiml({ greeting: '', record: true, maxLength: cfg.s.max_length, action: hook('voice-recording', loc.id), transcribe: cfg.s.transcribe });
+      // The caller was talking with the agent: the closing line stays in the agent's language.
+      const vm = voicemailTwiml({ greeting: '', record: true, maxLength: cfg.s.max_length, action: hook('voice-recording', loc.id), transcribe: cfg.s.transcribe, langs: [voiceLang(s.voice)] });
       return { say: line, then: 'voicemail', twiml: vm.replace('<Response>', `<Response>${sayWith(line, s.voice)}`), next: vm };
     };
 

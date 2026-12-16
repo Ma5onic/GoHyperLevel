@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { hmInTz, weekdayKey, ymdInTz, type DayKey } from '../core/time.js';
-import { contentLang } from '../i18n/content.js';
+import { PHONE_VOICES, defaultPhoneLang, phoneText, type PhoneLang } from '../i18n/phone.js';
 
 /**
  * Twilio Voice helpers without the Twilio SDK: webhook signatures, TwiML and business hours.
@@ -84,10 +84,16 @@ export const attrs = (a: Record<string, string | number | boolean | undefined>) 
     .join('');
 
 /** The voice of spoken prompts (voicemail, IVR, recording notice): it follows the content language (PGHL_LANGUAGE). */
-export const voiceFor = (lang = contentLang()) => (lang === 'de' ? { voice: 'Polly.Vicki', language: 'de-DE' } : lang === 'es' ? { voice: 'Polly.Lucia', language: 'es-ES' } : { voice: 'Polly.Joanna', language: 'en-US' });
-export const say = (text: string) => (text.trim() ? `<Say${attrs(voiceFor())}>${xml(text.trim())}</Say>` : '');
+export const voiceFor = (lang: PhoneLang = defaultPhoneLang()) => PHONE_VOICES[lang] ?? PHONE_VOICES.en;
+/** One text in one language: the language's own voice reads it. */
+export const sayIn = (text: string, lang: PhoneLang = defaultPhoneLang()) => (text.trim() ? `<Say${attrs(voiceFor(lang))}>${xml(text.trim())}</Say>` : '');
+/** What is read to a caller: one text (default language) or one text per language, read one after the other. */
+export type Spoken = string | { lang: PhoneLang; text: string }[];
+export const say = (text: Spoken) => (typeof text === 'string' ? sayIn(text) : text.map((p) => sayIn(p.text, p.lang)).join(''));
+/** True when nothing would be read. */
+export const silent = (text: Spoken) => (typeof text === 'string' ? !text.trim() : text.every((p) => !p.text.trim()));
 export const twiml = (inner: string) => `<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`;
-export const hangup = (text = '') => twiml(`${say(text)}<Hangup/>`);
+export const hangup = (text: Spoken = '') => twiml(`${say(text)}<Hangup/>`);
 
 /** A browser phone (Twilio Voice SDK) to ring, with custom parameters the client can read. */
 export interface DialClient {
@@ -101,7 +107,7 @@ export const clientNoun = (c: DialClient) =>
     .join('')}</Client>`;
 
 /** Rings the forward number(s) and browser clients at once; the action URL learns whether someone picked up. */
-export function dialTwiml(o: { numbers: string[]; clients?: DialClient[]; timeout: number; action: string; record?: boolean; recordingCallback?: string; callerId?: string; announce?: string }): string {
+export function dialTwiml(o: { numbers: string[]; clients?: DialClient[]; timeout: number; action: string; record?: boolean; recordingCallback?: string; callerId?: string; announce?: Spoken }): string {
   const rec = o.record ? { record: 'record-from-answer-dual', recordingStatusCallback: o.recordingCallback, recordingStatusCallbackMethod: 'POST' } : {};
   return twiml(
     `${say(o.announce ?? '')}<Dial${attrs({ timeout: o.timeout, action: o.action, method: 'POST', answerOnBridge: true, callerId: o.callerId, ...rec })}>${o.numbers.map((n) => `<Number>${xml(n)}</Number>`).join('')}${(o.clients ?? []).map(clientNoun).join('')}</Dial>`,
@@ -109,7 +115,9 @@ export function dialTwiml(o: { numbers: string[]; clients?: DialClient[]; timeou
 }
 
 /** Greeting, then a voicemail recording (or just the greeting when voicemail is off). */
-export function voicemailTwiml(o: { greeting: string; record: boolean; maxLength: number; action: string; transcribe?: boolean }): string {
+export function voicemailTwiml(o: { greeting: Spoken; record: boolean; maxLength: number; action: string; transcribe?: boolean; langs?: PhoneLang[] }): string {
+  const langs = o.langs?.length ? o.langs : [defaultPhoneLang()];
+  const bye = langs.map((lang) => ({ lang, text: phoneText('Wir haben keine Nachricht erhalten. Auf Wiederhören.', lang) }));
   if (!o.record) return hangup(o.greeting);
   return twiml(
     `${say(o.greeting)}<Record${attrs({
@@ -123,7 +131,7 @@ export function voicemailTwiml(o: { greeting: string; record: boolean; maxLength
       recordingStatusCallbackMethod: 'POST',
       transcribe: o.transcribe ? true : undefined,
       transcribeCallback: o.transcribe ? o.action : undefined,
-    })}/>${say('Wir haben keine Nachricht erhalten. Auf Wiederhören.')}<Hangup/>`,
+    })}/>${say(bye)}<Hangup/>`,
   );
 }
 
@@ -135,7 +143,7 @@ export const numberNoun = (number: string, announceUrl?: string) =>
   `<Number${attrs({ url: announceUrl, method: announceUrl ? 'POST' : undefined })}>${xml(number)}</Number>`;
 
 /** Click-to-call: once your own phone answers, Twilio announces the contact and bridges the call. */
-export function bridgeTwiml(o: { announce: string; callerId: string; number: string; action: string; record?: boolean; recordingCallback?: string; announceUrl?: string }): string {
+export function bridgeTwiml(o: { announce: Spoken; callerId: string; number: string; action: string; record?: boolean; recordingCallback?: string; announceUrl?: string }): string {
   const rec = o.record ? { record: 'record-from-answer-dual', recordingStatusCallback: o.recordingCallback, recordingStatusCallbackMethod: 'POST' } : {};
   return twiml(`${say(o.announce)}<Dial${attrs({ callerId: o.callerId, timeout: 30, action: o.action, method: 'POST', ...rec })}>${numberNoun(o.number, o.record ? o.announceUrl : undefined)}</Dial>`);
 }

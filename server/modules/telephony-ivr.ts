@@ -28,11 +28,10 @@ import {
   type Schedule,
 } from '../services/ivr.js';
 import { dialTwiml, hangup, isOpen, say, twiml } from '../services/twilio.js';
-import { recordNotice, telephonyConfig, type CallRouteInput, type Config } from './telephony.js';
+import { everyLang, firstLang, recordNotice, spokenJoin, telephonyConfig, type CallRouteInput, type Config } from './telephony.js';
 import { audioOf, audioUrl, type AudioRow } from './telephony-audio.js';
 import { peopleOf } from '../services/team-people.js';
 import type { RouteHandler } from './telephony-numbers.js';
-import { ct } from '../i18n/content.js';
 
 /**
  * Telephone menu (IVR): a visual flow of steps – greeting with keys, business-hours and holiday schedules, announcements,
@@ -60,7 +59,7 @@ interface Run {
   depth: number;
 }
 
-const DEFAULT_VOICEMAIL_GREETING = ct('Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.');
+const DEFAULT_VOICEMAIL_GREETING = 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.';
 
 export const telephonyIvrModule: Module = {
   name: 'telephony-ivr',
@@ -219,7 +218,7 @@ export const telephonyIvrModule: Module = {
           return innerOf(menuXml(r, node, 0));
         case 'say':
           note(r, node);
-          return speech(node.say, node.audio_id ? audio(r.loc.id, node.audio_id) : undefined) + (node.next ? exec(r, node.next, hops + 1) : '<Hangup/>');
+          return speech(firstLang(r.cfg.s, node.say), node.audio_id ? audio(r.loc.id, node.audio_id) : undefined) + (node.next ? exec(r, node.next, hops + 1) : '<Hangup/>');
         case 'schedule': {
           const s = node.schedule_id ? schedules(r.loc.id)[node.schedule_id] : undefined;
           const state = s ? scheduleState(s, r.loc.timezone) : { state: isOpen(r.cfg.s.hours_mode, r.cfg.s.hours, r.loc.timezone) ? ('open' as const) : ('closed' as const), reason: '' };
@@ -236,7 +235,8 @@ export const telephonyIvrModule: Module = {
         }
         case 'voicemail': {
           note(r, node, `Voicemail ${node.box}`);
-          const prompt = speech(node.say || DEFAULT_VOICEMAIL_GREETING, node.audio_id ? audio(r.loc.id, node.audio_id) : undefined);
+          // Own text: read once in the line's first language; the default greeting: in every language of the line.
+          const prompt = node.audio_id ? speech('', audio(r.loc.id, node.audio_id)) : say(node.say ? firstLang(r.cfg.s, node.say) : everyLang(r.cfg.s, DEFAULT_VOICEMAIL_GREETING));
           // The greeting is played (or read) here; the recorder itself starts without its own greeting.
           const vm = kit().voicemail(r.loc, r.cfg, db.get('SELECT * FROM calls WHERE id = ?', r.call.id), { greeting: ' ', box: node.box, record: true });
           return prompt + innerOf(vm);
@@ -250,13 +250,13 @@ export const telephonyIvrModule: Module = {
         }
         case 'hangup':
           note(r, node);
-          return `${say(node.say)}<Hangup/>`;
+          return `${say(firstLang(r.cfg.s, node.say))}<Hangup/>`;
       }
     };
 
     const menuXml = (r: Run, node: MenuNode, attempt: number, before = '') =>
       menuTwiml({
-        prompt: speech(node.say, node.audio_id ? audio(r.loc.id, node.audio_id) : undefined),
+        prompt: speech(firstLang(r.cfg.s, node.say), node.audio_id ? audio(r.loc.id, node.audio_id) : undefined),
         action: urlOf(r, 'ivr', node.id, { a: attempt }),
         timeoutUrl: urlOf(r, 'ivr', node.id, { a: attempt, t: 1 }),
         seconds: node.timeout,
@@ -278,7 +278,7 @@ export const telephonyIvrModule: Module = {
           action: urlOf(r, 'ivr-dial', node.id),
           record: r.cfg.s.record_inbound,
           recordingCallback: `${hook('voice-recording', r.loc.id)}?kind=dial`,
-          announce: [node.say, announce ? recordNotice(r.cfg.s) : ''].filter(Boolean).join(' '),
+          announce: spokenJoin(firstLang(r.cfg.s, node.say), announce && recordNotice(r.cfg.s)),
         }),
       );
     };
@@ -318,7 +318,7 @@ export const telephonyIvrModule: Module = {
         note(run, m, `${d.key}${m.option_labels[d.key] ? ` ${m.option_labels[d.key]}` : ''}`);
         return twiml(exec(run, d.node));
       }
-      if (d.kind === 'repeat') return menuXml(run, m, d.attempt, d.reason === 'invalid' ? say('Diese Eingabe kenne ich nicht.') : '');
+      if (d.kind === 'repeat') return menuXml(run, m, d.attempt, d.reason === 'invalid' ? say(everyLang(cfg.s, 'Diese Eingabe kenne ich nicht.')) : '');
       note(run, m, d.reason === 'invalid' ? 'falsche Eingabe' : 'keine Eingabe');
       return d.node ? twiml(exec(run, d.node)) : kit().unanswered(loc, cfg, call);
     });

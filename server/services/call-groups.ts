@@ -1,6 +1,7 @@
 import { bad } from '../core/http.js';
 import { normalizePhone } from '../core/util.js';
-import { E164, say, twiml, xml } from './twilio.js';
+import { E164, say, twiml, xml, type Spoken } from './twilio.js';
+import { defaultPhoneLang, phoneText, type PhoneLang } from '../i18n/phone.js';
 
 /**
  * Pure building blocks of ring groups and queues: the definition and its validation, who rings next for the
@@ -209,10 +210,11 @@ export function afterNoAnswer(g: Pick<GroupDef, 'kind' | 'max_wait' | 'strategy'
 /** Seconds a caller is held before the next round (a queue keeps trying often, so a free agent is found soon). */
 export const HOLD_SECONDS = 15;
 
-export const positionText = (n: number) => (n <= 1 ? 'Sie sind der nächste Anrufer. Bitte bleiben Sie in der Leitung.' : `Sie sind der ${n}. Anrufer in der Warteschlange. Bitte bleiben Sie in der Leitung.`);
+export const positionText = (n: number, langs: PhoneLang[] = [defaultPhoneLang()]): Spoken =>
+  langs.map((lang) => ({ lang, text: phoneText(n <= 1 ? 'Sie sind der nächste Anrufer. Bitte bleiben Sie in der Leitung.' : 'Sie sind der {n}. Anrufer in der Warteschlange. Bitte bleiben Sie in der Leitung.', lang, { n: String(n) }) }));
 
 /** TwiML of the hold segment: position (if wanted), the music once, then back to the next attempt. */
-export function holdTwiml(o: { position?: string; musicUrl: string; redirect: string }): string {
+export function holdTwiml(o: { position?: Spoken; musicUrl: string; redirect: string }): string {
   return twiml(`${say(o.position ?? '')}<Play>${xml(o.musicUrl)}</Play><Redirect method="POST">${xml(o.redirect)}</Redirect>`);
 }
 
