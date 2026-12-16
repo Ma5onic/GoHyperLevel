@@ -1,6 +1,7 @@
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { id, now } from '../core/util.js';
+import { currencyCode, installCurrency, locationCurrency } from '../core/money.js';
 import { getContact, logActivity } from './contacts.js';
 import { ctDeep } from '../i18n/content.js';
 
@@ -10,7 +11,8 @@ export const OPP_STATUSES = ['open', 'won', 'lost', 'abandoned'] as const;
 export const DEFAULT_LOST_REASONS = ctDeep(['Preis zu hoch', 'Kein Budget', 'Mitbewerber gewählt', 'Kein Bedarf mehr', 'Keine Rückmeldung', 'Zeitpunkt passt nicht', 'Sonstiges']);
 /** Reason of a deal that a workflow, which has no person to ask, marks as lost. */
 export const AUTO_LOST_REASON = 'Per Automation';
-export const DEAL_CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
+/** Currencies offered for a deal (any other ISO 4217 code is accepted too). */
+export const DEAL_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'CHF'];
 
 export function getPipeline(app: App, locationId: string, pipelineId: string) {
   return parseJson(app.db.get('SELECT * FROM pipelines WHERE id = ? AND location_id = ?', pipelineId, locationId), ['stages', 'lost_reasons']);
@@ -42,16 +44,11 @@ export function cleanCloseDate(v: unknown): string | null {
   return s;
 }
 
-/** ISO 4217 code in capitals, checked against what the runtime knows; empty = euro. */
-export function cleanCurrency(v: unknown): string {
-  const c = String(v ?? '').trim().toUpperCase();
-  if (!c) return 'EUR';
-  try {
-    if (!/^[A-Z]{3}$/.test(c)) throw new Error();
-    new Intl.NumberFormat('de-DE', { style: 'currency', currency: c });
-  } catch {
-    throw new Error('Währung: dreistelligen Code wie EUR, USD oder CHF angeben');
-  }
+/** ISO 4217 code in capitals, checked against what the runtime knows; empty = `fallback` (the installation's currency, PGHL_CURRENCY). */
+export function cleanCurrency(v: unknown, fallback: string = installCurrency()): string {
+  if (!String(v ?? '').trim()) return fallback;
+  const c = currencyCode(v);
+  if (!c) throw new Error('Währung: dreistelligen Code wie EUR, USD oder CHF angeben');
   return c;
 }
 
@@ -98,7 +95,8 @@ export function createOpportunity(
     assigned_to: input.assigned_to ?? null,
     source: input.source ?? '',
     expected_close_date: cleanCloseDate(input.expected_close_date),
-    currency: cleanCurrency(input.currency),
+    // no currency given: the sub-account's default (Settings > Company), else the installation's
+    currency: cleanCurrency(input.currency, locationCurrency(app.location(locationId))),
     lost_reason: status === 'lost' ? lostReason : '',
     created_at: now(),
     updated_at: now(),

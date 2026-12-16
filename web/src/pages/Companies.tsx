@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../icons';
-import { api, d, dt, euro, name } from '../api';
+import { amount, api, d, dt, name } from '../api';
 import { CanvasPin } from '../canvas/pin';
 import { Badge, Check, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, Tabs, act, confirmAsk, navigate, toast, useLoad } from '../ui';
 import {
@@ -369,7 +369,7 @@ export function CompanyDetail({ id }: { id: string }) {
         </div>
         <div className="stat card">
           <div className="muted">{tx('Deal-Wert')}</div>
-          <div className="stat-value">{euro(co.deals_value)}</div>
+          <div className="stat-value">{amount(co.deals_value)}</div>
           <div className="muted small">{co.deals.length} {tx('Deals, ohne verlorene')}</div>
         </div>
         <div className="stat card">

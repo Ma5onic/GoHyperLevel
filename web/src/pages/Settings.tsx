@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
-import { api, dt } from '../api';
+import { api, currencyOptions, dt, FORMAT_REGIONS } from '../api';
 import { useSession } from '../session';
 import { PermissionPicker } from './PermissionPicker';
 import { AiSettings } from './AiAssistant';
@@ -36,7 +36,7 @@ import { MailboxSettings, MailboxTransportPanel } from './Mailboxes';
 import { Appearance } from '../theme/Appearance';
 import { PageSuspense, lazyPages } from '../lazy';
 import { UmzugPointer } from './UmzugPointer';
-import { fmtDateTime, tr, useT } from '../i18n';
+import { fmtDateTime, intlLocale, tr, useT } from '../i18n';
 import { LanguageField } from '../i18n/LanguageMenu';
 import { MoreFields, ProOnly, SimpleOnly } from '../areas/fields';
 import { SettingsTabs } from '../areas/SettingsTabs';
@@ -61,6 +61,15 @@ function useLocationSettings() {
   return { loc, save };
 }
 
+/** Country choices in the UI language; the first one ('') follows the currency or the server's PGHL_REGION (`auto`). */
+function regionOptions(auto: string | undefined, own: string | undefined): [string, string][] {
+  const t = tr('settings');
+  const names = new Intl.DisplayNames([intlLocale()], { type: 'region' });
+  const label = (r: string) => `${names.of(r) ?? r} (${r})`;
+  const list = [...new Set([...FORMAT_REGIONS, ...(own ? [own] : [])])].map((r): [string, string] => [r, label(r)]);
+  return [['', auto ? t('Automatisch: {name}', { name: label(auto) }) : t('Automatisch')], ...list];
+}
+
 function Company() {
   const t = useT('settings');
   const { loc, save } = useLocationSettings();
@@ -83,6 +92,12 @@ function Company() {
         <Field label={t('Telefon')}>
           <Input value={l.phone} onChange={(v) => setL({ ...l, phone: v })} />
         </Field>
+        <Field label={t('Standardwährung (neue Deals, Summen)')}>
+          <Select value={l.currency} onChange={(v) => setL({ ...l, currency: v })} options={currencyOptions(l.currency)} />
+        </Field>
+        <Field label={t('Land (Format von Beträgen, Zahlen und Daten)')}>
+          <Select value={l.settings?.region ?? ''} onChange={(v) => setL({ ...l, settings: { ...l.settings, region: v } })} options={regionOptions(l.region, l.settings?.region)} />
+        </Field>
       </div>
       <Field label={t('Adresse (Impressum, Rechnungen, E-Mail-Fuß)')}>
         <Textarea value={l.address} onChange={(v) => setL({ ...l, address: v })} rows={3} />
@@ -97,7 +112,7 @@ function Company() {
           </Field>
         </div>
       </MoreFields>
-      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
+      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, currency: l.currency, region: l.settings?.region ?? '', email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
         {t('Speichern')}
       </button>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { getLocale, intlLocale, tr } from '../i18n';
+import { currentCurrency } from '../api';
+import { fmtMoney, getLocale, intlLocale, tr } from '../i18n';
 import { SOURCE_LOCALE } from '../i18n/registry';
 
 /** Texts of the core catalog (always loaded). */
@@ -44,7 +45,8 @@ export function fmt(v: number | null | undefined, format: Format): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '–';
   switch (format) {
     case 'money':
-      return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
+      // the sub-account's default currency (Settings > Company)
+      return fmtMoney(v * 100, currentCurrency(), { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
     case 'percent':
       return percentText(nf(1).format(v));
     case 'days':
@@ -56,11 +58,15 @@ export function fmt(v: number | null | undefined, format: Format): string {
   }
 }
 
+/** "$" for CAD in English, "US$" for USD in English (Canada), "CHF" … */
+const currencySymbol = (c: string) => fmtMoney(0, c).replace(/[\d\s.,\u00a0\u202f-]/g, '');
+
 /** Short axis label: 1.200 · 12 Tsd. · 1,2 Mio. (+ € / %). */
 export function fmtAxis(v: number, format: Format): string {
   const a = Math.abs(v);
   const t = tr('core');
   const n = a >= 1e6 ? t('{n} Mio.', { n: nf(1).format(v / 1e6) }) : a >= 1e4 ? t('{n} Tsd.', { n: nf(0).format(v / 1e3) }) : nf(a < 10 && !Number.isInteger(v) ? 1 : 0).format(v);
+  if (format === 'money' && currentCurrency() !== 'EUR') return `${currencySymbol(currentCurrency())}${n}`;
   return format === 'money' ? t('{n} €', { n }) : format === 'percent' ? percentText(n) : n;
 }
 

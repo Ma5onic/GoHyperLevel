@@ -41,6 +41,10 @@ export default {
   // company
   Firmenname: 'Company name',
   Zeitzone: 'Time zone',
+  'Standardwährung (neue Deals, Summen)': 'Default currency (new deals, totals)',
+  'Automatisch: {name}': 'Automatic: {name}',
+  Automatisch: 'Automatic',
+  'Land (Format von Beträgen, Zahlen und Daten)': 'Country (format of amounts, numbers and dates)',
   'E-Mail (bekommt Team-Benachrichtigungen)': 'Email (receives team notifications)',
   Webseite: 'Website',
   'Logo-URL': 'Logo URL',

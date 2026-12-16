@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { currencyCode, installCurrency, moneyLocale } from './money.js';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
@@ -137,6 +138,7 @@ export function uniq<T>(xs: T[]): T[] {
   return [...new Set(xs)];
 }
 
-export function centsToMoney(cents: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format((cents || 0) / 100);
+/** Cents in the content language (PGHL_LANGUAGE): "1.234,56 €" in German, "$1,234.56" in English (Canada). No currency = the installation's (PGHL_CURRENCY). */
+export function centsToMoney(cents: number, currency?: string | null): string {
+  return new Intl.NumberFormat(moneyLocale(), { style: 'currency', currency: currencyCode(currency) || installCurrency() }).format((cents || 0) / 100);
 }

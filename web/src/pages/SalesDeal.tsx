@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { api, dt } from '../api';
+import { api, currentCurrency, dt } from '../api';
 import { Check, Field, Input, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
 import { LinesEditor, StatusBadge, eur, fromDraft, sumNet, toDraft, type LineDraft } from './SalesKit';
 import { intlLocale, useT } from '../i18n';
@@ -24,7 +24,7 @@ function Positions({ deal, onLock }: { deal: any; onLock: (locked: boolean) => v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
   if (!data || !rows) return <Spinner />;
-  const cur = deal.currency || 'EUR';
+  const cur = deal.currency || currentCurrency();
   const save = async () => {
     const r = await act(() => api.put(`/api/opportunities/${deal.id}/lines`, { lines: rows.map((l) => fromDraft(l)) }), rows.length ? tx('Positionen gespeichert – der Dealwert folgt') : tx('Positionen entfernt'));
     if (r) lines.setData(r);

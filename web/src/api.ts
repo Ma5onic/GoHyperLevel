@@ -1,11 +1,14 @@
 /** Fetch wrapper: JSON in/out, CSRF header, current sub-account header, readable errors. */
-import { fmtDate, fmtDateTime, fmtMoney, getLocale, tr } from './i18n';
+import { fmtDate, fmtDateTime, fmtMoney, getLocale, setFormatRegion, tr } from './i18n';
 
 const t = tr('core');
 let locationId = localStorage.getItem('pghl.location') ?? '';
+/** Per sub-account: default currency and country for formats (setLocationCurrencies). */
+let accounts: Record<string, { currency?: string; region?: string }> = {};
 
 export function setLocation(id: string) {
   locationId = id;
+  setFormatRegion(accounts[id]?.region);
   try {
     localStorage.setItem('pghl.location', id);
   } catch {
@@ -86,12 +89,27 @@ export const api = {
   },
 };
 
+// Default currency and country for formats per sub-account (Settings > Company, else the server's PGHL_CURRENCY /
+// PGHL_REGION), from /api/me.
+export function setLocationCurrencies(locs: { id: string; currency?: string; region?: string }[]) {
+  accounts = Object.fromEntries(locs.map((l) => [l.id, { currency: l.currency, region: l.region }]));
+  setFormatRegion(accounts[locationId]?.region);
+}
+/** The current sub-account's default currency: what new deals start with and what deal totals are shown in. */
+export const currentCurrency = () => accounts[locationId]?.currency || 'EUR';
+/** Currencies offered for a deal; any other ISO 4217 code a deal already has is kept as well. */
+export const DEAL_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'CHF'];
+/** The choice for a currency select: the sub-account's default first, then the usual ones, then `extra` (e.g. the deal's own). */
+export const currencyOptions = (...extra: (string | null | undefined)[]) => [...new Set([currentCurrency(), ...DEAL_CURRENCIES, ...extra.filter((c): c is string => !!c)])];
+/** Countries offered for formats (any other two-letter code set through the API is kept as well). */
+export const FORMAT_REGIONS = ['CA', 'US', 'GB', 'IE', 'AU', 'FR', 'BE', 'DE', 'AT', 'CH', 'ES', 'MX'];
+
 // Numbers, money and dates follow the UI language (i18n/index.ts: de-DE for German, the browser's variant for English).
-export const money = (cents: number, currency = 'EUR') => fmtMoney(cents, currency);
+export const money = (cents: number, currency?: string | null) => fmtMoney(cents, currency || currentCurrency());
 /** Sums per currency (`sumByCurrency` in format.ts) as "1.200,00 € · 300,00 $" – never added up; no sum at all is 0 in `fallback`. */
-export const moneyList = (sums: [string, number][], fallback = 'EUR') => (sums.length ? sums.map(([c, v]) => money(v, c)).join(' · ') : money(0, fallback));
-/** Whole-unit amount (deal values) in any currency, no decimals. */
-export const amount = (v: number, currency = 'EUR') => fmtMoney((v || 0) * 100, currency || 'EUR', { maximumFractionDigits: 0 });
+export const moneyList = (sums: [string, number][], fallback?: string) => (sums.length ? sums.map(([c, v]) => money(v, c)).join(' · ') : money(0, fallback));
+/** Whole-unit amount (deal values) in any currency, no decimals; no currency = the sub-account's default. */
+export const amount = (v: number, currency?: string | null) => fmtMoney((v || 0) * 100, currency || currentCurrency(), { maximumFractionDigits: 0 });
 export const euro = (v: number) => fmtMoney((v || 0) * 100, 'EUR', { maximumFractionDigits: 0 });
 export const dt = (s?: string | null) => (s ? fmtDateTime(s, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–');
 export const d = (s?: string | null) => (s ? fmtDate(s) : '–');

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, currentLocation, dt, euro, money } from '../api';
+import { amount, api, currentLocation, dt, money } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, CodeBox, Empty, Field, Input, PageHead, Select, Spinner, Stat, Tabs, Textarea, act, navigate, useLoad } from '../ui';
 import { AdsAccounts, AdsReport, RangePicker, ymd } from './Ads';
@@ -91,7 +91,7 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
         <>
           <SortableGrid id="attribution.stats" className="stats">
             <Stat label={tx('Neue Leads')} value={tot?.leads ?? 0} sub={tx('Kontakte, die im Zeitraum dazukamen')} />
-            <Stat label={tx('Gewonnene Deals')} value={tot?.deals_won ?? 0} sub={tx('Deal-Wert {v0}', { v0: euro(tot?.deal_value ?? 0) })} />
+            <Stat label={tx('Gewonnene Deals')} value={tot?.deals_won ?? 0} sub={tx('Deal-Wert {v0}', { v0: amount(tot?.deal_value ?? 0) })} />
             <Stat label={tx('Zahlende Kunden')} value={tot?.customers ?? 0} sub={tx('mit bezahlter Rechnung')} />
             <Stat label={tx('Umsatz')} value={money(tot?.revenue_cents ?? 0)} sub={tx('bezahlte Rechnungen inkl. Stripe')} />
           </SortableGrid>
@@ -119,7 +119,7 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
                         </td>
                         <td className="num">{r.leads}</td>
                         <td className="num">{r.deals_won}</td>
-                        <td className="num">{euro(r.deal_value)}</td>
+                        <td className="num">{amount(r.deal_value)}</td>
                         <td className="num">{r.customers}</td>
                         <td className="num">{money(r.revenue_cents)}</td>
                         <td>

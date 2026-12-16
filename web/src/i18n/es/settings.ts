@@ -41,6 +41,10 @@ export default {
   // company
   Firmenname: 'Nombre de la empresa',
   Zeitzone: 'Zona horaria',
+  'Standardwährung (neue Deals, Summen)': 'Moneda predeterminada (nuevas oportunidades, totales)',
+  'Automatisch: {name}': 'Automático: {name}',
+  Automatisch: 'Automático',
+  'Land (Format von Beträgen, Zahlen und Daten)': 'País (formato de importes, números y fechas)',
   'E-Mail (bekommt Team-Benachrichtigungen)': 'Correo (recibe las notificaciones del equipo)',
   Webseite: 'Sitio web',
   'Logo-URL': 'URL del logotipo',

@@ -8,6 +8,7 @@ import { contentMatches, extFor } from '../core/files.js';
 import { HttpError, bad, notFound, str, text, type Ctx } from '../core/http.js';
 import { cleanPermissions, visibleLocations } from '../core/permissions.js';
 import { isValidTz } from '../core/time.js';
+import { currencyCode, locationCurrency, locationRegion, regionCode } from '../core/money.js';
 import { hashPasswordAsync, id, needsRehash, now, sha256, slugify, token, verifyPasswordAsync } from '../core/util.js';
 import { openIfSealed, sealSecret, sealSettings } from '../core/secrets.js';
 import { snapshotInto } from './backups.js';
@@ -249,10 +250,17 @@ export const coreModule: Module = {
 
     router.get('/api/me', 'user', (ctx) => {
       const u = ctx.user!;
-      const locs =
+      // currency: the sub-account's default for new deals and its totals; region: its country for formats (Settings > Company,
+      // else PGHL_CURRENCY / PGHL_REGION, see core/money.ts)
+      const cols = `id, name, timezone, CASE WHEN json_valid(settings) THEN json_extract(settings, '$.currency') END AS currency, CASE WHEN json_valid(settings) THEN json_extract(settings, '$.region') END AS region`;
+      const locs = (
         u.role === 'admin'
-          ? db.all('SELECT id, name, timezone FROM locations ORDER BY name')
-          : db.all(`SELECT id, name, timezone FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
+          ? db.all<{ currency: unknown; region: unknown }>(`SELECT ${cols} FROM locations ORDER BY name`)
+          : db.all<{ currency: unknown; region: unknown }>(`SELECT ${cols} FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations))
+      ).map((l) => {
+        const own = { settings: { currency: l.currency, region: l.region } };
+        return { ...l, currency: locationCurrency(own), region: locationRegion(own) };
+      });
       // Modules add fields of their own to the user (app.services.meFields, e.g. the UI language of modules/language.ts).
       const extra = ((app.services.meFields ?? []) as ((user: typeof u) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u) }), {});
       return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs) };
@@ -358,7 +366,7 @@ export const coreModule: Module = {
     /** The current sub-account's profile and settings (providers, branding, review link). */
     router.get('/api/location', 'location', (ctx) => {
       const l = app.location(ctx.locationId)!;
-      return { ...l, settings: maskSettings(l.settings) };
+      return { ...l, settings: maskSettings(l.settings), currency: locationCurrency(l), region: locationRegion(l) };
     });
     router.patch('/api/location', 'location', (ctx) => {
       const cur = app.location(ctx.locationId)!;
@@ -368,6 +376,18 @@ export const coreModule: Module = {
         if (!isValidTz(ctx.body.timezone)) throw bad('Unbekannte Zeitzone');
         patch.timezone = ctx.body.timezone;
       }
+      // Default currency of new deals and totals; empty = the installation's (PGHL_CURRENCY).
+      if (ctx.body.currency !== undefined) {
+        const c = String(ctx.body.currency ?? '').trim();
+        if (c && !currencyCode(c)) throw bad('Währung: dreistelligen Code wie EUR, USD oder CHF angeben');
+        ctx.body.settings = { ...(ctx.body.settings ?? {}), currency: currencyCode(c) };
+      }
+      // Country for formats of amounts, numbers and dates (CA, US …); empty = PGHL_REGION, else the currency's country.
+      if (ctx.body.region !== undefined) {
+        const r = String(ctx.body.region ?? '').trim();
+        if (r && !regionCode(r)) throw bad('Land: zweistelliger Code, z. B. DE');
+        ctx.body.settings = { ...(ctx.body.settings ?? {}), region: regionCode(r) };
+      }
       if (ctx.body.settings) {
         // The client's branding (incl. its login domain) is set by the agency only.
         const { branding: _b, ...rest } = ctx.body.settings;
@@ -375,7 +395,7 @@ export const coreModule: Module = {
       }
       db.update('locations', ctx.locationId, patch);
       const l = app.location(ctx.locationId)!;
-      return { ...l, settings: maskSettings(l.settings) };
+      return { ...l, settings: maskSettings(l.settings), currency: locationCurrency(l), region: locationRegion(l) };
     });
 
     // --- API keys -----------------------------------------------------------

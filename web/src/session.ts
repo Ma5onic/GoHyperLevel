@@ -20,7 +20,8 @@ export interface Branding {
 
 export interface Session {
   user: { id: string; email: string; name: string; role: 'admin' | 'member'; permissions: string[] | null };
-  locations: { id: string; name: string; timezone: string }[];
+  /** currency / region: the sub-account's default currency and country for formats (Settings > Company, else PGHL_CURRENCY / PGHL_REGION). */
+  locations: { id: string; name: string; timezone: string; currency?: string; region?: string }[];
   locationId: string;
   branding: Branding;
   /** SaaS mode: the sub-account's plan state (areas the plan hides, billing banner); null = no plan. */

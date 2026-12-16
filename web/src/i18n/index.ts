@@ -215,17 +215,25 @@ export function serverText(message: string): string {
 }
 
 // --- formatting ---------------------------------------------------------------------------------------------------
+/** The sub-account's country for formats (Settings > Company, see server/core/money.ts): '' = none set. */
+let region = '';
+export function setFormatRegion(r: string | null | undefined) {
+  region = /^[A-Z]{2}$/.test(r ?? '') ? r! : '';
+}
+
 /**
- * The Intl locale for numbers, dates and money: German stays de-DE (as before); another language takes the regional
- * variant the browser asks for (en-US, en-AU …) or its default (en-GB).
+ * The Intl locale for numbers, dates and money: the language in the sub-account's country (en-CA, en-US, fr-CA …) when
+ * one is set or follows from its currency. Without one, German stays de-DE (as before); another language takes the
+ * regional variant the browser asks for (en-US, en-AU …) or its default (en-GB).
  */
 export function intlLocale(l: Locale = current): string {
+  if (region) return `${l}-${region}`;
   if (l === SOURCE_LOCALE) return LOCALES[l].intl;
   const own = browserTags().find((tag) => tag.toLowerCase().startsWith(`${l}-`));
   return own ?? LOCALES[l].intl;
 }
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), opts).format(n || 0);
-/** Cents → "1.234,50 €" / "€1,234.50". */
+/** Cents → "1.234,50 €" / "€1,234.50" / "$1,234.50" (CAD in Canada) / "CA$1,234.50" (CAD in the US). */
 export const fmtMoney = (cents: number, currency = 'EUR', opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency || 'EUR', ...opts }).format((cents || 0) / 100);
 export const fmtDate = (v: string | number | Date, opts?: Intl.DateTimeFormatOptions) => new Date(v).toLocaleDateString(intlLocale(), opts);
 export const fmtDateTime = (v: string | number | Date, opts?: Intl.DateTimeFormatOptions) => new Date(v).toLocaleString(intlLocale(), opts);

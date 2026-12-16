@@ -215,11 +215,17 @@ interface Prepared {
 const prepared = new WeakMap<Plan, Prepared>();
 
 const asText = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v));
-function germanNumber(v: unknown): number {
+/** A number typed by a person, in German or English notation, with or without a currency sign. */
+function amountNumber(v: unknown): number {
   if (typeof v === 'number') return v;
-  let s = String(v).replace(/[€\s]/g, '');
-  // German notation: 1.500,50 and 1.500 (dots group thousands)
-  if (s.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  let s = String(v).replace(/[€$£\s\u00a0\u202f]/g, '').replace(/^(CAD|USD|EUR|CA|US|C)(?=[-\d])|(CAD|USD|EUR)$/gi, '');
+  const comma = s.lastIndexOf(','), dot = s.lastIndexOf('.');
+  // Both: the last one is the decimal mark (German 1.500,50, English 1,500.50).
+  if (comma >= 0 && dot >= 0) s = comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  // Commas only: 450,000 groups thousands (English), 1500,50 is a German decimal.
+  else if (comma >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+  // Dots only: 1.500 groups thousands (German), 1500.50 is a decimal.
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   const n = Number(s);
   if (!Number.isFinite(n)) throw bad('Bitte eine Zahl angeben');
   return n;
@@ -271,9 +277,10 @@ export function checkSubmission(app: App, form: any, plan: Plan): void {
     let val: unknown = v;
     if (x.target === 'opportunity') {
       try {
-        if (key === 'value') val = Math.round(germanNumber(v));
+        if (key === 'value') val = Math.round(amountNumber(v));
         if (key === 'expected_close_date') val = cleanCloseDate(String(v).slice(0, 10));
-        if (key === 'currency') val = cleanCurrency(v);
+        // an empty answer leaves the sub-account's default currency (createOpportunity)
+        if (key === 'currency') val = String(v ?? '').trim() ? cleanCurrency(v) : null;
         if (key === 'name' || key === 'source') val = asText(v).slice(0, 200);
         if (val === null) continue;
       } catch (e) {

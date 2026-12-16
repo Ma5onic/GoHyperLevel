@@ -1,6 +1,6 @@
 import { Suspense, useState } from 'react';
 import { useStoredLabel } from '../stored-labels';
-import { api, dt, euro, moneyList, name } from '../api';
+import { amount, api, dt, moneyList, name } from '../api';
 import { Link, PageHead, Select, Spinner, Stat, tileLink, useLoad } from '../ui';
 import { PluginWidgets } from '../werkstatt/shared';
 import { useModules } from '../theme/store';
@@ -64,9 +64,9 @@ export function Dashboard() {
       case 'contacts':
         return <Stat key={k} to="contacts" label={t('Neue Kontakte')} value={data.contacts.new} sub={t('{n} gesamt', { n: data.contacts.total })} />;
       case 'pipeline':
-        return <Stat key={k} to="opportunities" label={t('Offene Pipeline')} value={euro(data.opportunities.openValue)} sub={t('{n} Opportunities', { n: data.opportunities.open })} />;
+        return <Stat key={k} to="opportunities" label={t('Offene Pipeline')} value={amount(data.opportunities.openValue)} sub={t('{n} Opportunities', { n: data.opportunities.open })} />;
       case 'won':
-        return <Stat key={k} to="opportunities?view=list" label={t('Gewonnen')} value={euro(data.opportunities.wonValue)} sub={t('{won} gewonnen · {lost} verloren', { won: data.opportunities.won, lost: data.opportunities.lost })} />;
+        return <Stat key={k} to="opportunities?view=list" label={t('Gewonnen')} value={amount(data.opportunities.wonValue)} sub={t('{won} gewonnen · {lost} verloren', { won: data.opportunities.won, lost: data.opportunities.lost })} />;
       case 'booked':
         return <Stat key={k} to="calendars" label={t('Termine gebucht')} value={data.appointments.booked} sub={`${t('{n} anstehend', { n: data.appointments.upcoming })}${conv !== null ? ` · ${t('{n}% Show-Rate', { n: conv })}` : ''}`} />;
       case 'forms':
@@ -148,7 +148,7 @@ export function Dashboard() {
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span>{s.name}</span>
                     <span className="muted">
-                      {s.count} · {euro(s.value)}
+                      {s.count} · {amount(s.value)}
                     </span>
                   </div>
                   <div className="bar">

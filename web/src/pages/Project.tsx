@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ago, api, euro } from '../api';
+import { ago, amount, api } from '../api';
 import { can, useSession } from '../session';
 import { displayHost } from '../format';
 import { act, Badge, Empty, Field, Input, PageHead, pressable, Select, Spinner, Stat, Textarea, useLoad } from '../ui';
@@ -82,7 +82,7 @@ export function Project() {
       </PageHead>
       <SortableGrid id="project.stats" className="stats" data-tour="project-stats">
         <Stat key="contacts" label={t('Kontakte')} value={s.contacts} />
-        <Stat key="deals" label={t('Offene Deals')} value={s.open_opportunities} sub={euro(s.open_value)} />
+        <Stat key="deals" label={t('Offene Deals')} value={s.open_opportunities} sub={amount(s.open_value)} />
         <Stat key="tasks" label={t('Aufgaben offen')} value={s.open_tasks} sub={s.overdue_tasks ? t('{overdue_tasks} überfällig', { overdue_tasks: String(s.overdue_tasks) }) : undefined} />
         <Stat key="inbox" label={t('Ungelesen / Entwürfe')} value={`${s.unread} / ${s.drafts}`} />
         <Stat key="website" tour="project-uptime" label={t('Website')} value={<UptimeDot uptime={p.data.uptime} />} sub={s.last_activity ? t('Aktiv {v0}', { v0: ago(s.last_activity) }) : undefined} />

@@ -16,6 +16,8 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_DOMAIN` | Domain for the bundled Caddy (`docker compose --profile caddy`) and the Traefik example; set by `scripts/install.sh` |
 | `PGHL_TIMEZONE` | Time zone of the first sub-account and of the demo reset (default `Europe/Berlin`) |
 | `PGHL_LANGUAGE` | Language of the texts the CRM writes itself: defaults of new sub-accounts (pipeline, project, channels), default emails, voicemail and live chat texts, the public pages, the contact timeline, the language the AI answers in, the AI phone agent's default voice, and the app language for browsers asking for none we have (`de`, `en` or `es`, default `de`). Rename defaults already stored with `npm run content-lang` (`--dry-run` to preview) |
+| `PGHL_CURRENCY` | Default currency (ISO 4217) of new deals and totals, e.g. `CAD` or `USD` (default `EUR`). Each sub-account can choose its own in Settings > Company |
+| `PGHL_REGION` | Country (ISO 3166, e.g. `CA`, `US`) whose formats amounts, numbers and dates follow, together with the language: `CAD` in `CA` is $1,234.56, in `US` CA$1,234.56. Unset, it follows the currency (CAD to CA, USD to US, GBP to GB, CHF to CH); EUR keeps the language's own format. Each sub-account can choose its own in Settings > Company |
 | `PGHL_DATA_DIR` | Database, uploads, keys (default `./data`, `/data` in the container) |
 | `PORT`, `PGHL_PORT` | Port (default 4700) |
 | `PGHL_HOST`, `PGHL_WEB_DIR` | Listen address (default `127.0.0.1`, `0.0.0.0` with `PGHL_BEHIND_PROXY=1`) and folder of the built interface (default `./dist-web`) |
