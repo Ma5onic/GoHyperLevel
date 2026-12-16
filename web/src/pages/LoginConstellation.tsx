@@ -5,10 +5,11 @@ import './login-constellation.css';
  * The "constellation" effect of the login page (Agency → White label → Login page): stars that drift slowly, linked by faint
  * lines when they come close, and that always slip away from the pointer, so it can never land on one. A click (outside the
  * login card) adds a star right under the pointer; it only slowly learns to dodge, until it moves like the others. Every star
- * has its own reach and push, so the gap around the pointer is never a perfect circle.
+ * has its own reach and push, so the gap around the pointer is never a perfect circle. Now and then, at random, a star
+ * twinkles: it flares up for a moment with a small four-pointed sparkle.
  *
  * One canvas over the page background and under the card (pointer-events: none, so it never takes a click from the form).
- * Light stars on the dark theme, dark ones on the light theme. With "reduce motion" on, the stars stand still.
+ * Light stars on the dark theme, dark ones on the light theme. With "reduce motion" on, the stars stand still and do not twinkle.
  */
 
 interface Star {
@@ -27,14 +28,22 @@ interface Star {
   /** 0..1: how much it dodges yet (new stars start at 0) */
   charge: number;
   added: boolean;
+  /** twinkle: frames until the next one starts, and the running one (0..1 of its length, < 0 = none) */
+  wait: number;
+  tw: number;
+  twLen: number;
 }
 
 const LINK = 140; // px: stars closer than this are linked
-const MAX_ADDED = 60; // clicked-in stars kept at most (the oldest go first)
+const MAX_ADDED = 80; // clicked-in stars kept at most (the oldest go first)
 const LEARN_FRAMES = 60 * 8; // a new star needs about 8 s to dodge like the others
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const smooth = (t: number) => t * t * (3 - 2 * t);
+/** Mostly small stars, a few big ones: 0.6 to 3 px, the biggest only a little over the old 2.6 px. */
+const radius = () => 0.6 + 2.4 * Math.random() ** 1.7;
+/** Frames until a star twinkles again: 3 to 20 s, so across all stars there is a sparkle every moment or so. */
+const twinkleWait = () => rand(60 * 3, 60 * 20);
 
 function star(x: number, y: number, added: boolean): Star {
   const a = rand(0, Math.PI * 2);
@@ -46,11 +55,14 @@ function star(x: number, y: number, added: boolean): Star {
     vy: Math.sin(a) * speed,
     px: 0,
     py: 0,
-    r: rand(1, 2.6),
+    r: radius(),
     reach: rand(80, 165),
     push: rand(0.7, 1.35),
     charge: added ? 0 : 1,
     added,
+    wait: twinkleWait(),
+    tw: -1,
+    twLen: 0,
   };
 }
 
@@ -96,6 +108,16 @@ export function LoginConstellation({ dark }: { dark: boolean }) {
     const step = (dt: number) => {
       const p = pointer;
       for (const s of stars) {
+        if (s.tw >= 0) {
+          s.tw += dt / s.twLen;
+          if (s.tw >= 1) {
+            s.tw = -1;
+            s.wait = twinkleWait();
+          }
+        } else if ((s.wait -= dt) <= 0) {
+          s.tw = 0;
+          s.twLen = rand(60 * 0.5, 60 * 1.3);
+        }
         if (s.charge < 1) s.charge = Math.min(1, s.charge + dt / LEARN_FRAMES);
         const k = smooth(s.charge);
         if (p && k > 0) {
@@ -168,12 +190,41 @@ export function LoginConstellation({ dark }: { dark: boolean }) {
           ctx.stroke();
         }
       }
-      ctx.fillStyle = `rgba(${rgb},${darkRef.current ? 0.7 : 0.55})`;
+      const base = darkRef.current ? 0.7 : 0.55;
+      ctx.fillStyle = `rgba(${rgb},${base})`;
       for (const s of stars) {
+        if (s.tw >= 0) continue;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
+      // the twinkling ones: brighter and a little bigger, a soft glow and a four-pointed sparkle, rising and fading
+      for (const s of stars) {
+        if (s.tw < 0) continue;
+        const e = Math.sin(Math.PI * s.tw) ** 2;
+        const r = s.r * (1 + 0.5 * e);
+        const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 5);
+        glow.addColorStop(0, `rgba(${rgb},${(0.35 * e).toFixed(3)})`);
+        glow.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(${rgb},${(base + (1 - base) * e).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        const ray = (3 + s.r * 2.5) * e;
+        ctx.strokeStyle = `rgba(${rgb},${(0.85 * e).toFixed(3)})`;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(s.x - ray, s.y);
+        ctx.lineTo(s.x + ray, s.y);
+        ctx.moveTo(s.x, s.y - ray);
+        ctx.lineTo(s.x, s.y + ray);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1;
     };
 
     const tick = (t: number) => {
