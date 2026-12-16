@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+import { notifyText } from '../i18n/notify.js';
 import type { Module } from '../core/app.js';
 import { cached } from '../core/cache.js';
 import { HttpError, bad, notFound, str, type Ctx } from '../core/http.js';
@@ -443,8 +444,8 @@ export const mobileModule: Module = {
         e.type,
         e.area,
         e.userId ?? null,
-        e.title.slice(0, 200),
-        plain(e.body ?? '', 300).replace(/\s+/g, ' '),
+        notifyText(e.title).slice(0, 200),
+        plain(notifyText(e.body ?? ''), 300).replace(/\s+/g, ' '),
         deepLink(e.link, e.locationId),
         e.ref ?? null,
         now(),

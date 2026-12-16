@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { contentLang } from '../i18n/content.js';
 import { HttpError } from '../core/http.js';
 import { adapterCtx, registry } from './genmedia/engine.js';
 import { checkUrl, gmFetch, sleep } from './genmedia/http.js';
@@ -147,7 +148,7 @@ export function ttsDefaults(app: App, locationId: string, o: Pick<SpeakIn, 'conn
     connectionId: o.connectionId || s.connection_id || null,
     model: o.model || (own ? s.model : ''),
     voice: o.voice || (own ? s.voice : ''),
-    language: o.language || s.language || 'de',
+    language: o.language || s.language || contentLang(),
     speed: o.speed ?? s.speed,
     instructions: o.instructions ?? (own ? s.instructions : ''),
   };
@@ -212,7 +213,7 @@ export async function transcribe(app: App, o: ListenIn): Promise<ListenOut> {
   const s = loadVoiceSettings(app, o.locationId).stt;
   const conn = await voiceConnection(app, o.locationId, 'stt', o.connectionId || s.connection_id || null);
   const model = o.model || s.model || conn.model || '';
-  const language = o.language || s.language || 'de';
+  const language = o.language || s.language || contentLang();
   const fileMime = mime;
   const ext = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac', 'audio/aac': 'aac' }[fileMime] ?? 'bin';
   const started = Date.now();
@@ -254,6 +255,10 @@ export async function listVoices(app: App, locationId: string, o: { connectionId
     throw asHttp(e instanceof ProviderError ? e : new VoiceError((e as Error).message));
   }
   // The same voice list is not shared between sub-accounts (keys differ): the cache key has the connection id.
+  // Voices of the content language (PGHL_LANGUAGE) first, the rest after in the provider's order.
+  const want = contentLang();
+  const rank = (v: VoiceInfo) => (String(v.lang ?? v.id).toLowerCase().startsWith(want) ? 0 : 1);
+  list = list.map((v, i) => ({ v, i })).sort((a, b) => rank(a.v) - rank(b.v) || a.i - b.i).map((x) => x.v);
   voiceCache.set(key, { at: Date.now(), list });
   if (voiceCache.size > 200) voiceCache.delete(voiceCache.keys().next().value as string);
   return { voices: list, connection: meta };

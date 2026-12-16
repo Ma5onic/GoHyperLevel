@@ -19,6 +19,8 @@ import { contentLang } from '../i18n/content.js';
  */
 export const DEFAULT_NAMES = { de: 'Assistent', en: 'Assistant', es: 'Asistente' } as const;
 export const DEFAULT_NAME: string = DEFAULT_NAMES.de;
+/** A stored name that is one of the built-in defaults (saved before the language changed) counts as no name. */
+export const ownName = (name: string | null | undefined): string => (name && !(Object.values(DEFAULT_NAMES) as string[]).includes(name) ? name : '');
 export const defaultName = (lang?: string | null): string => (lang === 'en' ? DEFAULT_NAMES.en : lang === 'es' ? DEFAULT_NAMES.es : DEFAULT_NAMES.de);
 /** How the assistant talks: neutral (default), casual ("du", relaxed) or formal ("Sie"). */
 export const TONES = ['neutral', 'casual', 'formal'] as const;

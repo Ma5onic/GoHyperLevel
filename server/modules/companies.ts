@@ -1,4 +1,5 @@
 import type { App, Module } from '../core/app.js';
+import { storedText } from '../i18n/stored.js';
 import { parseCsv, toCsv } from '../core/csv.js';
 import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, notFound, num, str, text, type Ctx, clampLimit } from '../core/http.js';
@@ -658,7 +659,7 @@ export const companiesModule: Module = {
       const contactIds = contacts.map((x) => x.record_id);
       const inList = contactIds.map(() => '?').join(',');
       const contactActs = contactIds.length
-        ? parseRows(db.all(`SELECT a.*, c.first_name, c.last_name, c.email FROM activities a JOIN contacts c ON c.id = a.contact_id WHERE a.location_id = ? AND a.contact_id IN (${inList}) ORDER BY a.created_at DESC LIMIT 150`, loc, ...contactIds), ['data'])
+        ? parseRows(db.all(`SELECT a.*, c.first_name, c.last_name, c.email FROM activities a JOIN contacts c ON c.id = a.contact_id WHERE a.location_id = ? AND a.contact_id IN (${inList}) ORDER BY a.created_at DESC LIMIT 150`, loc, ...contactIds), ['data']).map((a: any) => ({ ...a, summary: storedText(a.summary, ctx.req) }))
         : [];
       const own = S.activities(loc, 'company', c.id, 150);
       const notes = S.notes(loc, 'company', c.id);

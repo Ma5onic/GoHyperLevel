@@ -124,17 +124,42 @@ describe('PGHL_LANGUAGE=en', () => {
     expect(buildSystem('')[0].text).toContain('Antworte auf Englisch.');
   });
 
-  it('the contact timeline is written in English', async () => {
+  it('timelines stay German in the database and read in the reader\'s language', async () => {
     const { logActivity } = await import('../server/services/contacts.js');
     const c = (await t.api.post('/api/contacts', { email: 'timeline@kunde.example' })).data;
     const loc = t.app.db.get<{ location_id: string }>('SELECT location_id FROM contacts WHERE id = ?', c.id)!.location_id;
     logActivity(t.app, loc, c.id, 'call.completed', 'Eingehender Anruf (01:20)');
     logActivity(t.app, loc, c.id, 'opportunity.status_changed', '„Maison Chelsea“ ist jetzt lost (Grund: Preis zu hoch)');
     logActivity(t.app, loc, c.id, 'x', 'Etwas ganz Eigenes, das niemand übersetzt hat');
-    const rows = t.app.db.all<{ summary: string }>('SELECT summary FROM activities WHERE contact_id = ? ORDER BY created_at', c.id).map((r) => r.summary);
-    expect(rows).toContain('Incoming call (01:20)');
-    expect(rows).toContain('“Maison Chelsea” is now lost (reason: Price too high)');
-    expect(rows).toContain('Etwas ganz Eigenes, das niemand übersetzt hat');
+    const stored = t.app.db.all<{ summary: string }>('SELECT summary FROM activities WHERE contact_id = ?', c.id).map((r) => r.summary);
+    expect(stored).toContain('Eingehender Anruf (01:20)');
+    const en = (await t.api.get(`/api/contacts/${c.id}`, { 'x-pghl-lang': 'en' })).data.activities.map((a: { summary: string }) => a.summary);
+    expect(en).toContain('Incoming call (01:20)');
+    expect(en).toContain('“Maison Chelsea” is now lost (reason: Price too high)');
+    expect(en).toContain('Etwas ganz Eigenes, das niemand übersetzt hat');
+    const de = (await t.api.get(`/api/contacts/${c.id}`, { 'x-pghl-lang': 'de' })).data.activities.map((a: { summary: string }) => a.summary);
+    expect(de).toContain('Eingehender Anruf (01:20)');
+    const feed = (await t.api.get('/api/activities', { 'x-pghl-lang': 'en' })).data.map((a: { summary: string }) => a.summary);
+    expect(feed).toContain('Incoming call (01:20)');
+  });
+
+  it('team notifications, the inbox timeline and assistant names are English', async () => {
+    const { notifyText } = await import('../server/i18n/notify.js');
+    expect(notifyText('Neue E-Mail von Anna Roy · Ottawa Homes')).toBe('New email from Anna Roy · Ottawa Homes');
+    expect(notifyText('Neue Aufgabe für dich: Call Mrs. Tremblay')).toBe('New task for you: Call Mrs. Tremblay');
+    expect(notifyText('Max hat dich erwähnt: Showing Saturday', 'de')).toBe('Max hat dich erwähnt: Showing Saturday');
+    const { storedText } = await import('../server/i18n/stored.js');
+    const req = { headers: { 'x-pghl-lang': 'en' } } as any;
+    expect(storedText('Antwort → dev@example.com · hat geantwortet', req)).toBe('Reply → dev@example.com · replied');
+    expect(storedText('Status: Offen → Erledigt', req)).toBe('Status: Open → Done');
+    const { ownName } = await import('../server/services/companion-prefs.js');
+    expect(ownName('Assistent')).toBe('');
+    expect(ownName('Jarvis')).toBe('Jarvis');
+    const { withDefaults } = await import('../server/services/ai-context.js');
+    expect(withDefaults({ assistant_name: 'KI-Assistent' }).assistant_name).toBe('AI assistant');
+    expect(withDefaults({ assistant_name: 'Chloé' }).assistant_name).toBe('Chloé');
+    const { bilingual } = await import('../server/i18n/logs.js');
+    expect(bilingual('HyperLevel läuft auf http://x (lauscht auf 0.0.0.0:4711, Daten in /data)')).toBe('HyperLevel läuft auf http://x (lauscht auf 0.0.0.0:4711, Daten in /data) / HyperLevel is running at http://x (listening on 0.0.0.0:4711, data in /data)');
   });
 
   it('a browser asking for no language we have gets English', async () => {

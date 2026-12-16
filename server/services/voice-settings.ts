@@ -1,4 +1,5 @@
 import { bad, num, str } from '../core/http.js';
+import { contentLang } from '../i18n/content.js';
 import { MODEL_RE } from './ai-presets.js';
 
 /**
@@ -40,8 +41,8 @@ export interface VoiceSettings {
 
 export function defaultVoiceSettings(): VoiceSettings {
   return {
-    tts: { connection_id: '', model: '', voice: '', language: 'de', speed: 1, instructions: '' },
-    stt: { connection_id: '', model: '', language: 'de' },
+    tts: { connection_id: '', model: '', voice: '', language: contentLang(), speed: 1, instructions: '' },
+    stt: { connection_id: '', model: '', language: contentLang() },
     phone: { engine: 'twilio', transport: 'auto', tts_connection_id: '', tts_model: '', tts_voice: '', stt_connection_id: '', stt_model: '', tts_ws: false, endpoint_ms: 700, barge_in: true, filler: true },
     agent: { read_aloud: false, auto_send: false },
     voicemail_transcribe: false,
@@ -83,7 +84,7 @@ export const LANG_RE = /^[a-z]{2,3}([-_][A-Za-z]{2,4})?$/;
 const lang = (v: unknown, field: string) => {
   const s = str(v, field, { max: 12 });
   if (s && !LANG_RE.test(s)) throw bad(`${field}: bitte ein Sprachkürzel wie de oder de-DE`);
-  return s || 'de';
+  return s || contentLang();
 };
 
 /** Validates a settings patch from the browser; connection ids are checked by the module against the registry. */

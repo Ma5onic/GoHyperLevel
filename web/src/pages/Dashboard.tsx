@@ -1,4 +1,5 @@
 import { Suspense, useState } from 'react';
+import { useStoredLabel } from '../stored-labels';
 import { api, dt, euro, moneyList, name } from '../api';
 import { Link, PageHead, Select, Spinner, Stat, tileLink, useLoad } from '../ui';
 import { PluginWidgets } from '../werkstatt/shared';
@@ -46,6 +47,7 @@ function LeadsChart({ data, days, today }: { data: { day: string; n: number }[];
 
 export function Dashboard() {
   const t = useT('dashboard');
+  const storedLabel = useStoredLabel();
   const [days, setDays] = useState('30');
   const { data, loading } = useLoad(() => api.get(`/api/dashboard?days=${days}`), [days]);
   // Areas hidden in Darstellung → Sichtbare Bereiche take their widgets with them.
@@ -166,7 +168,7 @@ export function Dashboard() {
                 <tbody>
                   {data.sources.map((s: any) => (
                     <tr key={s.source}>
-                      <td>{s.source}</td>
+                      <td>{storedLabel(s.source)}</td>
                       <td style={{ textAlign: 'right' }}>{s.n}</td>
                     </tr>
                   ))}

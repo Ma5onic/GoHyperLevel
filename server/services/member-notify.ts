@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { langOfUser, notifyText } from '../i18n/notify.js';
 import { grants, hiddenUser } from '../core/permissions.js';
 import { id, now } from '../core/util.js';
 
@@ -36,7 +37,7 @@ export function mayUseArea(u: { role: string; locations?: string | string[]; per
 export function notifyMember(app: App, n: MemberNotice): boolean {
   const u = app.db.get<{ id: string; role: string; locations: string; permissions: string | null }>('SELECT id, role, locations, permissions FROM users WHERE id = ?', n.userId);
   if (!u || hiddenUser(app, u, n.locationId) || !mayUseArea(u, n.locationId, n.area)) return false;
-  const row = { id: id(), location_id: n.locationId, user_id: n.userId, kind: n.kind, task_id: null, project_id: n.projectId ?? null, title: n.title.slice(0, 200), body: (n.body ?? '').slice(0, 400), link: n.link.slice(0, 300), ref: n.ref ?? null, read_at: null, created_at: now() };
+  const row = { id: id(), location_id: n.locationId, user_id: n.userId, kind: n.kind, task_id: null, project_id: n.projectId ?? null, title: notifyText(n.title, langOfUser(app, n.userId)).slice(0, 200), body: notifyText(n.body ?? '', langOfUser(app, n.userId)).slice(0, 400), link: n.link.slice(0, 300), ref: n.ref ?? null, read_at: null, created_at: now() };
   try {
     if (n.ref && app.db.get('SELECT 1 AS x FROM pm_notifications WHERE user_id = ? AND ref = ?', n.userId, n.ref)) return false;
     app.db.insert('pm_notifications', row);

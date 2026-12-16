@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { contentLang } from '../i18n/content.js';
 import { join } from 'node:path';
 import type { Module } from '../core/app.js';
 import { HttpError, bad, clampLimit, notFound, str, type Ctx } from '../core/http.js';
@@ -295,7 +296,7 @@ export const voiceModule: Module = {
       const asked = str(b.voice, 'Stimme', { max: 120 });
       if (asked && !VOICE_RE.test(asked)) throw bad('Stimme: ungültige Zeichen');
       // "auto" is the Jarvis voice of whichever provider ends up speaking (Google: by language, kie.ai: Brian, others: their default)
-      const voiceFor = (provider: string | undefined) => (asked === 'auto' ? resolveTtsVoice(asked, spokenLang(b.lang) ?? 'de', provider ?? '') : asked);
+      const voiceFor = (provider: string | undefined) => (asked === 'auto' ? resolveTtsVoice(asked, spokenLang(b.lang) ?? contentLang(), provider ?? '') : asked);
       const wantConn = str(b.connection_id, 'Verbindung', { max: 120 });
       const wantProvider = str(b.provider, 'Anbieter', { max: 40 });
       const prefs = prefsOf(ctx.locationId, ctx.user?.id);

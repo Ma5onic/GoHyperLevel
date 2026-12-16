@@ -4,6 +4,7 @@ import { api, ago, dt, msgStatus, name } from '../api';
 import { act, Badge, confirmAsk, Empty, Input, Link, PageHead, pressable, Spinner, Tabs, toast, useLoad } from '../ui';
 import { useSession, can } from '../session';
 import { useT } from '../i18n';
+import { useStoredLabel } from '../stored-labels';
 import { lazyPages } from '../lazy';
 import { Composer } from './Contacts';
 import { AiComposerAddon, AiPanel, isBotMessage } from './AiAssistant';
@@ -24,6 +25,7 @@ const { TeamInboxModal } = lazyPages(() => import('./TeamInboxSettings'), 'TeamI
 
 export function Conversations({ initial }: { initial?: string }) {
   const t = useT('inbox');
+  const storedLabel = useStoredLabel();
   const session = useSession();
   const [view, setViewState] = useState(initialView);
   const setView = (v: string) => (setViewState(v), rememberView(v), setChecked(new Set()));
@@ -108,7 +110,7 @@ export function Conversations({ initial }: { initial?: string }) {
       <div className="meta">
         <Icon name={channelIcon(m.channel)} size={12} /> {dt(m.created_at)} · {msgStatus(m.status)}
             <MailEngagement m={m} />
-        {m.error ? ` – ${m.error}` : ''} {m.source && m.source !== 'manuell' ? `· ${m.source}` : ''}
+        {m.error ? ` – ${m.error}` : ''} {m.source && m.source !== 'manuell' ? `· ${storedLabel(m.source)}` : ''}
       </div>
       {m.status === 'draft' && !m.mail && DRAFT_CHANNELS.includes(m.channel) && <DraftBubbleActions m={m} onChanged={() => (thread.reload(), list.reload())} />}
       {m.status === 'draft' && !m.mail && !DRAFT_CHANNELS.includes(m.channel) && (

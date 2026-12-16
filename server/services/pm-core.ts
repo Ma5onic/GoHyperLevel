@@ -1,4 +1,5 @@
 import { rmSync } from 'node:fs';
+import { langOfUser, notifyText } from '../i18n/notify.js';
 import { join } from 'node:path';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
@@ -401,7 +402,7 @@ export interface NotifyInput {
 export function notifyUser(app: App, n: NotifyInput): boolean {
   if (!n.userId || !isTeamMember(app, n.locationId, n.userId)) return false;
   const link = n.taskId ? `/app/pm/task/${n.taskId}` : n.projectId ? `/app/pm/${n.projectId}` : '/app/pm';
-  const row = { id: newId(), location_id: n.locationId, user_id: n.userId, kind: n.kind, task_id: n.taskId ?? null, project_id: n.projectId ?? null, title: n.title.slice(0, 200), body: (n.body ?? '').slice(0, 400), link, ref: n.ref ?? null, read_at: null, created_at: now() };
+  const row = { id: newId(), location_id: n.locationId, user_id: n.userId, kind: n.kind, task_id: n.taskId ?? null, project_id: n.projectId ?? null, title: notifyText(n.title, langOfUser(app, n.userId)).slice(0, 200), body: notifyText(n.body ?? '', langOfUser(app, n.userId)).slice(0, 400), link, ref: n.ref ?? null, read_at: null, created_at: now() };
   if (n.ref && app.db.get('SELECT 1 AS x FROM pm_notifications WHERE user_id = ? AND ref = ?', n.userId, n.ref)) return false;
   app.db.insert('pm_notifications', row);
   app.db.run('DELETE FROM pm_notifications WHERE user_id = ? AND id NOT IN (SELECT id FROM pm_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 300)', n.userId, n.userId);

@@ -1,4 +1,5 @@
 import type { Module } from '../core/app.js';
+import { storedRows } from '../i18n/stored.js';
 import { HttpError, bad, clampLimit, type Ctx } from '../core/http.js';
 import { contactName } from '../services/contacts.js';
 import { PUSH_KINDS } from './push.js';
@@ -311,7 +312,7 @@ export const teamInboxModule: Module = {
         sla: row.sla,
         first_response_at: c.first_response_at,
         viewers: viewers.filter((v) => v.user_id !== ctx.user?.id),
-        timeline: timeline(app, c),
+        timeline: timeline(app, c).map((r) => (r.type === 'note' ? r : storedRows([r], ctx.req, ['body', 'author_name'])[0])), // notes are people's own words
       };
     };
 

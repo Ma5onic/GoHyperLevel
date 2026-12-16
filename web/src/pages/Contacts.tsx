@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useStoredLabel } from '../stored-labels';
 import { Icon, channelIcon } from '../icons';
 import { api, d, dt, euro, msgStatus, name } from '../api';
 import { ElsewhereHint } from './AgencyLists';
@@ -196,6 +197,7 @@ function BulkBar({ ids, onDone, workflows }: { ids: string[]; onDone: () => void
 
 export function Contacts() {
   const t = useT('contacts');
+  const storedLabel = useStoredLabel();
   // The contact that is open next to the list (iPad): its row is marked.
   const route = useRoute();
   const openId = route[0] === 'contacts' ? route[1] : undefined;
@@ -342,7 +344,7 @@ export function Contacts() {
                     </td>
                   )}
                   {col('score') && <td>{leadScores.map[c.id] ? <ScoreBadge score={leadScores.map[c.id].score} label={leadScores.map[c.id].label} /> : <span className="muted">–</span>}</td>}
-                  {col('source') && <td className="muted">{c.source}</td>}
+                  {col('source') && <td className="muted">{storedLabel(c.source)}</td>}
                   {col('health') && <td>{scores[c.id] ? <HealthBadge {...scores[c.id]} compact /> : <span className="muted">–</span>}</td>}
                   {col('created') && <td className="muted">{d(c.created_at)}</td>}
                   <ExtraCells keys={visible} contact={c} fields={fields} />
@@ -485,6 +487,7 @@ function PrivacyErase({ contact, onClose }: { contact: any; onClose: () => void 
 
 export function ContactDetail({ id }: { id: string }) {
   const t = useT('contacts');
+  const storedLabel = useStoredLabel();
   const { data: c, reload, setData } = useLoad(() => api.get(`/api/contacts/${id}`), [id]);
   const fields = useLoad(() => api.get<any[]>('/api/custom-fields'), []);
   const msgs = useLoad(() => api.get<any[]>(`/api/contacts/${id}/messages`), [id]);
@@ -516,7 +519,7 @@ export function ContactDetail({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={c.name} sub={t('Angelegt {date} · Quelle: {source}', { date: dt(c.created_at), source: c.source || '–' })}>
+      <PageHead title={c.name} sub={t('Angelegt {date} · Quelle: {source}', { date: dt(c.created_at), source: storedLabel(c.source) || '–' })}>
         <Link to="contacts" className="btn secondary">
           ← {t('Kontakte')}
         </Link>

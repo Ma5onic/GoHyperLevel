@@ -6,7 +6,7 @@ import { boardData } from '../services/boards-data.js';
 import type { BoardSpec } from '../services/boards-model.js';
 import { boardWidgets, type View } from '../services/boards-widgets.js';
 import { briefingSig, collectBriefing, greetingName, type BriefingCore, type Hotspot, type Lang, type NextStep } from '../services/briefing.js';
-import { CHECKIN_INTERVALS, DEFAULT_NAMES, checkinDue, cleanDefaults, cleanName, cleanPrefs, defaultName, nextCheckin, wakePhraseFor, withPrefDefaults, type AssistantDefaults, type CompanionPrefs } from '../services/companion-prefs.js';
+import { CHECKIN_INTERVALS, DEFAULT_NAMES, checkinDue, cleanDefaults, cleanName, cleanPrefs, defaultName, nextCheckin, ownName, wakePhraseFor, withPrefDefaults, type AssistantDefaults, type CompanionPrefs } from '../services/companion-prefs.js';
 import { noInventedNumbers, sourceOf, validateTiles } from '../services/focus-compose.js';
 import { callRoute } from '../services/route-call.js';
 import { backgroundCtx, userFromRow } from './agent.js';
@@ -173,14 +173,14 @@ export const companionModule: Module = {
     const baseOf = (u: User | null, loc: string): AssistantDefaults => {
       const l = locDefaults(loc);
       const a = agencyDefaults();
-      return { name: l.name || a.name || defaultName(u ? langOf(u) : contentLang()), avatar: l.avatar || a.avatar };
+      return { name: ownName(l.name) || ownName(a.name) || defaultName(u ? langOf(u) : contentLang()), avatar: l.avatar || a.avatar };
     };
     const mayDefault = (u: User) => u.role === 'admin' || !u.permissions || u.permissions.includes('settings');
-    const nameOf = (p: CompanionPrefs, u: User, loc: string) => p.name || agentOf(p, u, loc)?.name || baseOf(u, loc).name;
+    const nameOf = (p: CompanionPrefs, u: User, loc: string) => ownName(p.name) || agentOf(p, u, loc)?.name || baseOf(u, loc).name;
     /** The built-in agent's name for this person (the agent panel, its system prompt) – a custom companion agent does not rename it. */
     app.services.assistantName = (u: User | null | undefined, loc: string): string => {
       if (!u) return baseOf(null, loc).name;
-      return prefsOf(u.id, loc).name || baseOf(u, loc).name;
+      return ownName(prefsOf(u.id, loc).name) || baseOf(u, loc).name;
     };
     app.services.assistantAvatar = (u: User | null | undefined, loc: string): string => (u ? prefsOf(u.id, loc).avatar : '') || baseOf(u ?? null, loc).avatar;
     const prefsOut = (u: User, loc: string) => {
@@ -191,12 +191,12 @@ export const companionModule: Module = {
       const row = rowOf(u.id, loc);
       const next = nextCheckin(p.checkin, { now: new Date(), tz: tzOf(loc, p), lastAt: row?.last_eval_at ?? null });
       return {
-        prefs: p,
+        prefs: { ...p, name: ownName(p.name) },
         name,
         /** what an empty name means for this person right now (the settings' placeholder) */
         default_name: agent?.name || base.name,
         avatar: p.avatar || (agent ? agent.emoji : base.avatar || '✨'),
-        wake_phrase: p.wake_phrase || wakePhraseFor(name),
+        wake_phrase: (p.wake_phrase && !/^Hey (Assistent|Assistant|Asistente)$/.test(p.wake_phrase) ? p.wake_phrase : '') || wakePhraseFor(name),
         agent: agent ?? { id: null, name: 'HyperLevel Agent', emoji: '✨' },
         agent_missing: !!p.agent_id && !agent,
         tz: tzOf(loc, p),

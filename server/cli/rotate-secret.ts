@@ -10,6 +10,9 @@
  */
 import { loadConfig } from '../config.js';
 import { rotateDataKey, rotateSigningSecret } from '../services/key-rotation.js';
+import { installBilingualLogs } from '../i18n/logs.js';
+
+installBilingualLogs();
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');

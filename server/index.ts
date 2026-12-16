@@ -2,8 +2,11 @@ import { createApp } from './core/app.js';
 import { loadConfig } from './config.js';
 import { MODULES } from './modules/index.js';
 import { bootstrapAdmin } from './bootstrap.js';
+import { installBilingualLogs } from './i18n/logs.js';
 
 const config = loadConfig();
+// PGHL_LANGUAGE=en: German log lines get their English next to them.
+installBilingualLogs();
 const instance = createApp(config, MODULES);
 bootstrapAdmin(instance.app, process.env);
 await instance.listen();

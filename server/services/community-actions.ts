@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { notifyText } from '../i18n/notify.js';
 import { join } from 'node:path';
 import type { App, LocationRow } from '../core/app.js';
 import { parseJson, parseRows } from '../core/db.js';
@@ -191,7 +192,7 @@ export function notify(app: App, g: any, contactIds: Iterable<string>, n: { kind
   const sent: string[] = [];
   for (const cid of new Set(contactIds)) {
     if (n.kind === 'like' && app.db.get('SELECT 1 FROM community_notifications WHERE contact_id = ? AND kind = ? AND post_id IS ? AND comment_id IS ? AND read_at IS NULL', cid, 'like', n.postId ?? null, n.commentId ?? null)) continue;
-    app.db.insert('community_notifications', { id: id(), location_id: g.location_id, contact_id: cid, group_id: g.id, kind: n.kind, post_id: n.postId ?? null, comment_id: n.commentId ?? null, actor: n.actor ?? '', text: n.text.slice(0, 300), created_at: now() });
+    app.db.insert('community_notifications', { id: id(), location_id: g.location_id, contact_id: cid, group_id: g.id, kind: n.kind, post_id: n.postId ?? null, comment_id: n.commentId ?? null, actor: n.actor ?? '', text: notifyText(n.text).slice(0, 300), created_at: now() });
     sent.push(cid);
   }
   // Web push and other channels of the extensions follow the bell.

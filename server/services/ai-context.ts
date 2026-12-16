@@ -1,5 +1,5 @@
 import { bad, num, str } from '../core/http.js';
-import { aiLang } from '../i18n/content.js';
+import { aiLang, contentLang } from '../i18n/content.js';
 import { hmInTz, weekdayKey, ymdInTz, zonedToUtc, type DayKey } from '../core/time.js';
 import { DEFAULT_MODEL, MODELS, type SystemBlock } from './anthropic.js';
 
@@ -49,6 +49,18 @@ export interface AiSettings {
 const weekday = (open: boolean): DayHours => ({ open, from: '09:00', to: '17:00' });
 
 export function defaultSettings(): AiSettings {
+  return contentLang() === 'de' ? defaultSettingsDe() : { ...defaultSettingsDe(), ...EN_DEFAULTS };
+}
+
+/** The defaults outside German; a stored value that is still the German default shows as this (withDefaults). */
+const EN_DEFAULTS: Pick<AiSettings, 'assistant_name' | 'persona' | 'handoff_keywords' | 'handoff_message'> = {
+  assistant_name: 'AI assistant',
+  persona: 'Friendly, competent and to the point. We address our customers by first name.',
+  handoff_keywords: ['complaint', 'lawyer', 'cancel', 'cancellation', 'refund', 'privacy'],
+  handoff_message: 'I am handing you over to our team. We will get back to you as soon as possible here in the chat or by email.',
+};
+
+function defaultSettingsDe(): AiSettings {
   return {
     enabled: false,
     model: DEFAULT_MODEL,
@@ -81,6 +93,11 @@ export function withDefaults(stored: Partial<AiSettings> | null | undefined): Ai
   const d = defaultSettings();
   const s = { ...d, ...(stored ?? {}) } as AiSettings;
   s.business_hours = { ...d.business_hours, ...(stored?.business_hours ?? {}) };
+  // Still the German default (saved before PGHL_LANGUAGE was set): the default of the content language instead.
+  if (contentLang() !== 'de') {
+    const de = defaultSettingsDe();
+    for (const k of Object.keys(EN_DEFAULTS) as (keyof typeof EN_DEFAULTS)[]) if (JSON.stringify(s[k]) === JSON.stringify(de[k])) (s as any)[k] = EN_DEFAULTS[k];
+  }
   return Object.fromEntries(Object.keys(d).map((k) => [k, (s as any)[k]])) as unknown as AiSettings;
 }
 

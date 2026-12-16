@@ -1,4 +1,5 @@
 import type { Module } from '../core/app.js';
+import { notifyText } from '../i18n/notify.js';
 import { parseJson } from '../core/db.js';
 import { bad, notFound, str, text, type Ctx } from '../core/http.js';
 import { hmInTz, ymdInTz } from '../core/time.js';
@@ -106,8 +107,8 @@ export const pushModule: Module = {
 
     async function pushNotify(input: PushInput) {
       const users = (input.userIds ?? (input.locationId ? audience(input.locationId, input.kind) : [])).filter((u) => input.kind === 'test' || prefsOf(u)[input.kind] !== false);
-      const title = str(input.title, 'Titel').slice(0, 120) || 'Benachrichtigung';
-      const body = String(input.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      const title = notifyText(str(input.title, 'Titel').slice(0, 120) || 'Benachrichtigung');
+      const body = notifyText(String(input.body ?? '')).replace(/\s+/g, ' ').trim().slice(0, 300);
       const url = String(input.url ?? '/app').startsWith('/') ? String(input.url ?? '/app') : '/app';
       const actions = (input.actions ?? [])
         .filter((a) => /^[a-z]{1,20}$/.test(String(a.action)) && String(a.url).startsWith('/') && !String(a.url).startsWith('//'))

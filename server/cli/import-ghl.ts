@@ -9,6 +9,9 @@ import { createApp } from '../core/app.js';
 import { loadConfig } from '../config.js';
 import { MODULES } from '../modules/index.js';
 import { GhlClient, IMPORT_PARTS, importFromGhl, probeGhl } from '../services/ghl-import.js';
+import { installBilingualLogs } from '../i18n/logs.js';
+
+installBilingualLogs();
 
 const token = process.env.GHL_TOKEN;
 if (!token) {

@@ -17,6 +17,9 @@ import { backupKeys, decryptFile, readHeader } from '../services/backup-crypto.j
 import { listSnapshots, offsiteConfig, restoreSnapshot, verifyDb } from '../services/backup-offsite.js';
 import { stampOf } from '../services/backup-retention.js';
 import { S3Client } from '../services/s3-lite.js';
+import { installBilingualLogs } from '../i18n/logs.js';
+
+installBilingualLogs();
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
