@@ -508,6 +508,8 @@ export default {
   'Wieder öffnen': 'Reabrir',
   '✓ Erledigt': '✓ Resuelto',
   'Datei konnte nicht gelesen werden': 'No se pudo leer el archivo',
+  'KI- und Twilio-Integrationen': 'Integraciones de IA y Twilio',
+  'Wie KI-Agenten, KI-Telefon, KI-Werkzeuge und Twilio zusammenspielen, mit Ideen für Integrationen.': 'Cómo colaboran los agentes de IA, la voz con IA, las herramientas de IA y Twilio, con ideas de integraciones.',
   'Customer Journey': 'Recorrido del cliente',
   'Funnel-Plan': 'Plan de embudo',
   'Vertriebsprozess': 'Proceso de ventas',

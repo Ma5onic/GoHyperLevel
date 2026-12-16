@@ -275,7 +275,7 @@ flowchart LR
   });
 
   it('every template builds valid elements', () => {
-    expect(TEMPLATES.map((t) => t.key)).toEqual(['mindmap', 'flowchart', 'journey', 'funnel', 'sales', 'org', 'swot', 'kanban', 'wireframe', 'social']);
+    expect(TEMPLATES.map((t) => t.key)).toEqual(['mindmap', 'flowchart', 'aitwilio', 'journey', 'funnel', 'sales', 'org', 'swot', 'kanban', 'wireframe', 'social']);
     for (const t of TEMPLATES) {
       const els = buildTemplate(t.key, nid)!.map((e) => createElement(e as any, nid));
       expect(els.length, t.key).toBeGreaterThan(3);

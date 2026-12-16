@@ -508,6 +508,8 @@ export default {
   'Wieder öffnen': 'Reopen',
   '✓ Erledigt': '✓ Done',
   'Datei konnte nicht gelesen werden': 'The file could not be read',
+  'KI- und Twilio-Integrationen': 'AI + Twilio integrations',
+  'Wie KI-Agenten, KI-Telefon, KI-Werkzeuge und Twilio zusammenspielen, mit Ideen für Integrationen.': 'How the AI agents, AI voice, AI tools and Twilio work together, with ideas for integrations.',
   'Customer Journey': 'Customer journey',
   'Funnel-Plan': 'Funnel plan',
   'Vertriebsprozess': 'Sales process',

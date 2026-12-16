@@ -1,5 +1,5 @@
 /**
- * Canvas templates: mind map, flowchart, customer journey, funnel plan, sales process, org chart,
+ * Canvas templates: mind map, flowchart, AI + Twilio integrations map, customer journey, funnel plan, sales process, org chart,
  * SWOT, kanban, wireframe kit and social post layouts. Each one builds plain elements at an origin,
  * so the editor, the API (`template` on create) and agents use the same set.
  *
@@ -9,6 +9,7 @@
 import { type CanvasElement, STICKY_COLORS } from './canvas-model.js';
 import { buildGraph } from './canvas-layout.js';
 import { mermaidToElements } from './canvas-mermaid.js';
+import { buildAiTwilioTemplate } from './canvas-template-ai-twilio.js';
 
 export interface TemplateInfo {
   key: string;
@@ -69,6 +70,10 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
         newId,
         o,
       ).elements,
+  ],
+  aitwilio: [
+    { key: 'aitwilio', name: 'KI- und Twilio-Integrationen', description: 'Wie KI-Agenten, KI-Telefon, KI-Werkzeuge und Twilio zusammenspielen, mit Ideen für Integrationen.', category: 'Prozesse' },
+    buildAiTwilioTemplate,
   ],
   journey: [
     { key: 'journey', name: 'Customer Journey', description: 'Phasen, Berührungspunkte, Gefühle und Chancen.', category: 'Strategie' },
