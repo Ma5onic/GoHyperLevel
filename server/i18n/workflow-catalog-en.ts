@@ -382,6 +382,8 @@ export const WORKFLOW_CATALOG_EN: Record<string, string> = {
   "Leer = Uhrzeit des Datums (bei reinen Datumsangaben 09:00).": "Empty = time of the date (for plain dates 09:00).",
   "Jedes Jahr wiederholen (Jahrestag)": "Repeat every year (anniversary)",
   "Wenn das Datum fehlt": "If the date is missing",
+  "Weitere Nachrichten sammeln (Minuten)": "Collect more messages (minutes)",
+  "Wartet nach der ersten Antwort noch so viele Minuten, damit eine Antwort aus mehreren SMS zusammen ankommt. Der Text aller Antworten steht danach in {{var.reply}}, z. B. als Eingabe für „KI: Felder aus Text lesen“.": "After the first reply, waits this many more minutes so a reply sent as several texts arrives together. The text of all replies is then in {{var.reply}}, for example as input for “AI: extract fields from text”.",
   "Warten auf Antwort": "Wait for reply",
   "Wartet, bis der Kontakt antwortet – oder bis ein Zeitlimit abläuft.": "Waits until the contact replies – or until a time limit expires.",
   "Prüft in festen Abständen (Standard 5 Minuten), ob seit Erreichen des Schritts eine Nachricht des Kontakts eingegangen ist (optional nur ein Kanal). Danach steht {{var.replied}} auf ja/nein. Typisch: „2 Tage auf Antwort warten, dann Wenn var.replied = nein → Nachfass-E-Mail“.": "Checks at fixed intervals (default 5 minutes) whether a message from the contact has arrived since the step was reached (optionally only one channel). Afterwards {{var.replied}} is yes/no. Typical: \"Wait 2 days for a reply, then If var.replied = no → follow-up email\".",

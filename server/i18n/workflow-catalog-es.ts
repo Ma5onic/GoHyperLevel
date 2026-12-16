@@ -382,6 +382,8 @@ export const WORKFLOW_CATALOG_ES: Record<string, string> = {
   "Leer = Uhrzeit des Datums (bei reinen Datumsangaben 09:00).": "Vacío = hora de la fecha (en fechas sin hora, 09:00).",
   "Jedes Jahr wiederholen (Jahrestag)": "Repetir cada año (aniversario)",
   "Wenn das Datum fehlt": "Si falta la fecha",
+  "Weitere Nachrichten sammeln (Minuten)": "Recoger más mensajes (minutos)",
+  "Wartet nach der ersten Antwort noch so viele Minuten, damit eine Antwort aus mehreren SMS zusammen ankommt. Der Text aller Antworten steht danach in {{var.reply}}, z. B. als Eingabe für „KI: Felder aus Text lesen“.": "Tras la primera respuesta, espera estos minutos más para que una respuesta enviada en varios SMS llegue junta. El texto de todas las respuestas queda en {{var.reply}}, por ejemplo como entrada para “IA: extraer campos de un texto”.",
   "Warten auf Antwort": "Esperar respuesta",
   "Wartet, bis der Kontakt antwortet – oder bis ein Zeitlimit abläuft.": "Espera hasta que el contacto responda, o hasta que se agote un límite de tiempo.",
   "Prüft in festen Abständen (Standard 5 Minuten), ob seit Erreichen des Schritts eine Nachricht des Kontakts eingegangen ist (optional nur ein Kanal). Danach steht {{var.replied}} auf ja/nein. Typisch: „2 Tage auf Antwort warten, dann Wenn var.replied = nein → Nachfass-E-Mail“.": "Comprueba a intervalos fijos (5 minutos por defecto) si ha llegado un mensaje del contacto desde que se alcanzó el paso (opcionalmente solo de un canal). Después {{var.replied}} vale sí/no. Caso típico: «Esperar 2 días una respuesta; luego Si var.replied = no → correo de seguimiento».",

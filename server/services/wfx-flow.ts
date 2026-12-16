@@ -425,23 +425,35 @@ export function flowActions(app: App): ActionDef[] {
         { key: 'timeout_amount', label: 'Höchstens warten', type: 'number', default: 2 },
         { key: 'timeout_unit', label: 'Einheit', type: 'select', options: [['minutes', 'Minuten'], ['hours', 'Stunden'], ['days', 'Tage']], default: 'days' },
         { key: 'check_every', label: 'Prüfen alle … Minuten', type: 'number', default: 5 },
+        { key: 'gather_minutes', label: 'Weitere Nachrichten sammeln (Minuten)', type: 'number', default: 0, help: 'Wartet nach der ersten Antwort noch so viele Minuten, damit eine Antwort aus mehreren SMS zusammen ankommt. Der Text aller Antworten steht danach in {{var.reply}}, z. B. als Eingabe für „KI: Felder aus Text lesen“.' },
         { key: 'on_reply', label: 'Bei Antwort', type: 'select', options: [['continue', 'Weiter'], ['end', 'Ablauf beenden']], default: 'continue' },
       ],
-      provides: ['var.replied'],
+      provides: ['var.replied', 'var.reply'],
       sample: { timeout_amount: 2, timeout_unit: 'days' },
     },
     run: (run, step, _vars, fc) => {
       const states = waitState(run, step.id);
       const t = nowMs();
       const since = states[step.id] ?? new Date(t).toISOString();
+      const gatherKey = `${step.id}:gather`;
       const clear = () => {
-        const { [step.id]: _d, ...rest } = states;
+        const { [step.id]: _d, [gatherKey]: _g, ...rest } = states;
         return rest;
       };
-      const hit = fc.dry ? undefined : db.get('SELECT id FROM messages WHERE contact_id = ? AND location_id = ? AND direction = ? AND created_at > ?' + (step.channel ? ' AND channel = ?' : '') + ' LIMIT 1', run.contact_id, run.location_id, 'in', since, ...(step.channel ? [String(step.channel)] : []));
-      if (hit) return { result: 'Antwort erhalten', vars: { replied: true, _waits: clear() }, ...(step.on_reply === 'end' ? { end: true } : {}) };
+      const replyFilter = ' FROM messages WHERE contact_id = ? AND location_id = ? AND direction = ? AND created_at > ?' + (step.channel ? ' AND channel = ?' : '');
+      const replyArgs = [run.contact_id, run.location_id, 'in', since, ...(step.channel ? [String(step.channel)] : [])];
+      const hit = fc.dry ? undefined : db.get('SELECT id' + replyFilter + ' LIMIT 1', ...replyArgs);
+      if (hit) {
+        // Optionally keep collecting for a few minutes, so a reply sent as several texts arrives as one {{var.reply}}.
+        const gather = Math.max(0, Math.min(24 * 60, Math.floor(Number(step.gather_minutes) || 0))) * 60_000;
+        const until = states[gatherKey] ?? (gather ? new Date(t + gather).toISOString() : '');
+        if (until && t < Date.parse(until)) return { result: `Antwort erhalten, sammelt weitere Nachrichten bis ${until}`, wait_until: until, stay: true, vars: { replied: true, _waits: { ...states, [step.id]: since, [gatherKey]: until } } };
+        const bodies = db.all<{ body: string }>('SELECT body' + replyFilter + ' ORDER BY created_at LIMIT 20', ...replyArgs).map((m) => String(m.body ?? '').trim()).filter(Boolean);
+        const reply = bodies.join('\n').slice(0, 4000);
+        return { result: 'Antwort erhalten', vars: { replied: true, reply, _waits: clear() }, ...(step.on_reply === 'end' ? { end: true } : {}) };
+      }
       const limit = intervalMs(step.timeout_amount ?? 2, step.timeout_unit ?? 'days');
-      if (limit && t - Date.parse(since) >= limit) return { result: 'Keine Antwort im Zeitlimit', vars: { replied: false, _waits: clear() } };
+      if (limit && t - Date.parse(since) >= limit) return { result: 'Keine Antwort im Zeitlimit', vars: { replied: false, reply: '', _waits: clear() } };
       const every = Math.max(1, Math.floor(Number(step.check_every) || 5)) * 60_000;
       const next = Math.min(t + every, limit ? Date.parse(since) + limit : t + every);
       return { result: `Wartet auf Antwort (bis ${new Date(Date.parse(since) + limit).toISOString()})`, wait_until: new Date(Math.max(next, t + 1000)).toISOString(), stay: true, vars: { replied: false, _waits: { ...states, [step.id]: since } } };

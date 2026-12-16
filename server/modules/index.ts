@@ -102,6 +102,7 @@ import { pushModule } from './push.js';
 import { pwaIosModule } from './pwa-ios.js';
 import { telephonyModule } from './telephony.js';
 import { voiceAiModule } from './voice-ai.js';
+import { reMissedCallIntakeModule } from './re-missed-call-intake.js';
 import { browserPhoneModule } from './browser-phone.js';
 import { telephonyAudioModule } from './telephony-audio.js';
 import { telephonyNumbersModule } from './telephony-numbers.js';
@@ -410,6 +411,8 @@ export const MODULES: Module[] = [
   stripeModule,
   pushModule,
   telephonyModule,
+  // Real estate: missed call → text asking why they called → AI fills the lead's fields and briefs the agent (workflow template).
+  reMissedCallIntakeModule,
   voiceAiModule,
   browserPhoneModule,
   // Telefonie & Gesprächs-Intelligenz: audio files, numbers (buy, route, track), telephone menu, ring groups and queues.
