@@ -9,6 +9,7 @@ import { deliverEmail, notifyTeam, sendToContact } from '../services/messaging.j
 import { registerTriggers, type TriggerMeta } from '../services/wfx-kit.js';
 import { contractHtml, isSignatureImage } from './contracts.js';
 import type { Tool } from './mcp.js';
+import { contentLang, ct, ctf } from '../i18n/content.js';
 
 /**
  * Several signers with roles and a signing order for a contract (HighLevel/PandaDoc parity, docs/sales.md#several-signers).
@@ -149,7 +150,7 @@ export const contractSignersModule: Module = {
       const subject = render(input.subject || 'Bitte unterschreiben: {{contract.title}}', vars);
       const body = render(
         input.body ||
-          'Hallo {{signer.first_name}},\n\nbitte lies und unterschreibe „{{contract.title}}“ als {{signer.role|Unterzeichner}}:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}',
+          ct('Hallo {{signer.first_name}},\n\nbitte lies und unterschreibe „{{contract.title}}“ als {{signer.role|Unterzeichner}}:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}'),
         vars,
       );
       const contact = db.get<{ id: string }>('SELECT id FROM contacts WHERE location_id = ? AND lower(email) = ? LIMIT 1', c.location_id, s.email);
@@ -339,9 +340,9 @@ export const contractSignersModule: Module = {
       void notifyTeam(app, c.location_id, `Vertrag unterschrieben: ${c.title}`, `Alle ${list.length} Unterzeichner haben „${c.title}“ unterschrieben: ${names}.\n\n${contractUrl(c)}`);
       const loc = app.location(c.location_id)!;
       for (const s of list) {
-        const text = `Hallo ${s.signed_name || s.name},\n\n„${c.title}“ ist jetzt von allen unterschrieben. Hier kannst du den Vertrag mit allen Unterschriften ansehen und als PDF speichern:\n${signerUrl(s)}\n\nViele Grüße\n${loc.name}`;
+        const text = ctf('Hallo {name},\n\n„{title}“ ist jetzt von allen unterschrieben. Hier kannst du den Vertrag mit allen Unterschriften ansehen und als PDF speichern:\n{url}\n\nViele Grüße\n{location}', { name: s.signed_name || s.name, title: c.title, url: signerUrl(s), location: loc.name });
         try {
-          await deliverEmail(loc, { to: s.email, subject: `Deine Kopie: ${c.title}`, text, html: textToHtml(text) });
+          await deliverEmail(loc, { to: s.email, subject: ctf('Deine Kopie: {title}', { title: c.title }), text, html: textToHtml(text) });
         } catch (e) {
           console.error('[contract-signers] copy', (e as Error).message);
         }
@@ -354,7 +355,7 @@ export const contractSignersModule: Module = {
       const loc = app.location(c.location_id)!;
       const list = signersOf(c.id);
       const run = runOf(c.id);
-      const when = (v: string | null) => (v ? `${formatInTz(v, loc.timezone, { weekday: undefined })} Uhr` : '');
+      const when = (v: string | null) => (v ? `${formatInTz(v, loc.timezone, { weekday: undefined })}${contentLang() === 'de' ? ' Uhr' : ''}` : '');
       const state = (s: Signer) =>
         s.status === 'signed' ? `Unterschrieben am ${when(s.signed_at)}` : s.status === 'declined' ? 'Abgelehnt' : ACTIVE.has(s.status) ? 'Ist dran' : run?.mode === 'parallel' ? 'Offen' : 'Wartet';
       const rows = list

@@ -3,9 +3,10 @@ import { render } from '../core/template.js';
 import { id, now, token } from '../core/util.js';
 import { contactVars, getContact } from './contacts.js';
 import { sendToContact, type Channel } from './messaging.js';
+import { ct } from '../i18n/content.js';
 
 export const DEFAULT_REVIEW_MESSAGE =
-  'Hallo {{contact.first_name|du}},\n\ndanke, dass du bei {{location.name}} warst! Wie zufrieden bist du? Deine Bewertung dauert nur 30 Sekunden:\n{{review.url}}\n\nVielen Dank!';
+  ct('Hallo {{contact.first_name|du}},\n\ndanke, dass du bei {{location.name}} warst! Wie zufrieden bist du? Deine Bewertung dauert nur 30 Sekunden:\n{{review.url}}\n\nVielen Dank!');
 
 /**
  * Sends a review request link; 4–5 stars are sent on to the public review site, lower ratings stay internal. A review request is

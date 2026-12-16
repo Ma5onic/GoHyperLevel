@@ -1,7 +1,13 @@
 import { escapeHtml } from './template.js';
+import { ctPage } from '../i18n/pages.js';
 
 /** Shell for the public, server-rendered pages (booking, forms, funnels, invoices, reviews). */
 export function publicPage(opts: { title: string; body: string; head?: string; color?: string; embed?: boolean; description?: string }): string {
+  // German as written; ctPage turns it into the content language (PGHL_LANGUAGE) when that is not German.
+  return ctPage(publicPageDe(opts));
+}
+
+function publicPageDe(opts: { title: string; body: string; head?: string; color?: string; embed?: boolean; description?: string }): string {
   const color = /^#[0-9a-f]{3,8}$/i.test(opts.color ?? '') ? opts.color : '#2563eb';
   return `<!doctype html>
 <html lang="de">

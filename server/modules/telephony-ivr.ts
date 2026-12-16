@@ -32,6 +32,7 @@ import { recordNotice, telephonyConfig, type CallRouteInput, type Config } from 
 import { audioOf, audioUrl, type AudioRow } from './telephony-audio.js';
 import { peopleOf } from '../services/team-people.js';
 import type { RouteHandler } from './telephony-numbers.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * Telephone menu (IVR): a visual flow of steps – greeting with keys, business-hours and holiday schedules, announcements,
@@ -59,7 +60,7 @@ interface Run {
   depth: number;
 }
 
-const DEFAULT_VOICEMAIL_GREETING = 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.';
+const DEFAULT_VOICEMAIL_GREETING = ct('Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.');
 
 export const telephonyIvrModule: Module = {
   name: 'telephony-ivr',

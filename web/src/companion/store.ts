@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, currentLocation } from '../api';
 import { enterFocus } from '../focus/store';
 import type { Offer } from './live';
+import { initialLocale } from '../i18n';
 
 /**
  * Fokus-Modus mit Companion (docs/living-boards.md#fokus-modus-mit-companion) – the small part in the first download: the person's
@@ -72,12 +73,15 @@ export interface CompanionState {
   loc: string;
 }
 
+/** The built-in name until the server's arrives, in the app's language (the server answers with the same). */
+const BUILT_IN_NAME = ({ de: 'Assistent', en: 'Assistant', es: 'Asistente' } as Record<string, string>)[initialLocale()] ?? 'Assistant'; // i18n-ignore (default names)
+
 const DEFAULTS: CompanionState = {
   prefs: { agent_id: null, name: '', avatar: '', tone: 'neutral', wake_phrase: '', shortcut: true, read_aloud: null, voice_reply: true, browser_voice: '', tts_provider: 'google_speech', tts_connection_id: '', tts_voice: 'auto', tz: '', checkin: { mode: 'off', minutes: 60, times: ['08:30'], quiet_from: '20:00', quiet_to: '08:00', weekdays_only: false, only_changed: true, speak: false }, conversation_window: 8, barge_in: true, voice_engine: 'classic', live_connection_id: '', initiative: 'balanced', events: { on: true, unanswered_minutes: 30, triggers: {} }, role: 'business_developer', growth: { daily: false, time: '08:00', weekly: true } },
-  name: 'Assistent', // i18n-ignore (default name, replaced by the server's)
-  default_name: 'Assistent', // i18n-ignore (default name, replaced by the server's)
+  name: BUILT_IN_NAME,
+  default_name: BUILT_IN_NAME,
   avatar: '✨',
-  wake_phrase: 'Hey Assistent', // i18n-ignore (default wake phrase, spoken)
+  wake_phrase: `Hey ${BUILT_IN_NAME}`, // i18n-ignore (default wake phrase, spoken)
   agent: { id: null, name: 'HyperLevel Agent', emoji: '✨' }, // i18n-ignore (product name)
   agent_missing: false,
   tz: '',

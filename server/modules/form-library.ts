@@ -3,6 +3,7 @@ import { parseJson } from '../core/db.js';
 import { bad, notFound, str } from '../core/http.js';
 import { sealSecret } from '../core/secrets.js';
 import { id, now } from '../core/util.js';
+import { ctForm, ctTpl, templateLang } from '../i18n/templates.js';
 import { cleanFields, cleanFormSettings } from '../services/form-fields.js';
 import { TEMPLATES, TEMPLATE_CATEGORIES, templateById, templateCard } from '../services/form-templates.js';
 import { FONTS, PRESETS, cleanTheme } from '../services/form-themes.js';
@@ -34,13 +35,15 @@ export const formLibraryModule: Module = {
 
     // --- templates -------------------------------------------------------------------------------------------------------------------------
     // The gallery's names and descriptions in the web app's language (categories and feature chips: the web's catalog).
-    // A template used without a name keeps its German name; its fields stay German.
+    // Opening a template (use) creates the form in the web app's language: name, questions, options and texts (ctForm).
     router.get('/api/forms/templates', 'location', (ctx) => ({ categories: TEMPLATE_CATEGORIES, templates: localizeData(TEMPLATES.map(templateCard), dataLang(ctx.req), FORM_TEMPLATE_TEXTS, ['name', 'description']) }));
     router.get('/api/forms/templates/:tid', 'location', (ctx) => {
       const t = templateById(ctx.params.tid);
       if (!t) throw notFound('Vorlage nicht gefunden');
       const lang = dataLang(ctx.req);
-      return lang ? { ...t, name: dataText(t.name, lang, FORM_TEMPLATE_TEXTS), description: dataText(t.description, lang, FORM_TEMPLATE_TEXTS) } : t;
+      const tl = templateLang(ctx.req);
+      const shown = { ...t, fields: ctForm(t.fields, tl), settings: ctForm(t.settings, tl) };
+      return lang ? { ...shown, name: dataText(t.name, lang, FORM_TEMPLATE_TEXTS), description: dataText(t.description, lang, FORM_TEMPLATE_TEXTS) } : shown;
     });
     /** Opens a template as a new form of this sub-account. A payment template needs one of the sub-account's products. */
     router.post('/api/forms/templates/:tid/use', 'location', (ctx) => {
@@ -51,12 +54,13 @@ export const formLibraryModule: Module = {
         if (!productId) throw bad('Bitte ein Produkt wählen, das bezahlt werden soll');
         if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad('Produkt nicht gefunden');
       }
-      const draft = t.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
-      const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      const lang = templateLang(ctx.req);
+      const draft = ctForm(t.fields, lang).map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
+      const settings = ctForm({ submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode }, lang);
       const fields = cleanFields(draft, { mode: t.mode, productOk: (pid) => !!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId) });
       const cleaned = cleanFormSettings(settings, fields);
       if (cleaned.theme) cleaned.theme = cleanTheme(cleaned.theme);
-      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body?.name, 'Name', { max: 120 }) || t.name, kind: t.kind, fields, settings: cleaned, created_at: now(), updated_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body?.name, 'Name', { max: 120 }) || ctTpl(t.name, lang), kind: t.kind, fields, settings: cleaned, created_at: now(), updated_at: now() };
       db.insert('forms', row);
       return { id: row.id, name: row.name, url: `${app.baseUrl()}/f/${row.id}` };
     });

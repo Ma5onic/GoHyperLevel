@@ -1,5 +1,6 @@
 import type { Module } from '../core/app.js';
 import { bad } from '../core/http.js';
+import { contentLang } from '../i18n/content.js';
 
 /**
  * Sprache der Oberfläche (i18n, Phase 1 – docs/translating.md): die Wahl jeder Person am Benutzer, die Browser-Sprache
@@ -15,10 +16,11 @@ import { bad } from '../core/http.js';
 
 export const UI_LOCALES = ['de', 'en', 'es'] as const;
 export type UiLocale = (typeof UI_LOCALES)[number];
-const DEFAULT: UiLocale = 'de';
+/** The language when the browser asks for none we have: PGHL_LANGUAGE (see server/i18n/content.ts), else German. */
+const defaultLocale = (): UiLocale => contentLang();
 const isUiLocale = (v: unknown): v is UiLocale => typeof v === 'string' && (UI_LOCALES as readonly string[]).includes(v);
 
-/** `en-US,en;q=0.9,de;q=0.8` → the supported language with the highest weight (ties: order of the header); German when none. */
+/** `en-US,en;q=0.9,de;q=0.8` → the supported language with the highest weight (ties: order of the header); the configured default (PGHL_LANGUAGE, else German) when none. */
 export function pickLocale(header: string | string[] | undefined): UiLocale {
   const raw = (Array.isArray(header) ? header.join(',') : (header ?? '')).slice(0, 1000);
   const ranked = raw
@@ -31,7 +33,7 @@ export function pickLocale(header: string | string[] | undefined): UiLocale {
     .filter((x) => x.base && x.q > 0)
     .sort((a, b) => b.q - a.q || a.i - b.i);
   const hit = ranked.find((x) => isUiLocale(x.base));
-  return hit ? (hit.base as UiLocale) : DEFAULT;
+  return hit ? (hit.base as UiLocale) : defaultLocale();
 }
 
 export const languageModule: Module = {

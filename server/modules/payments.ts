@@ -59,6 +59,7 @@ import {
 } from '../services/invoice-model.js';
 import { archiveEinvoice, archiveFile, einvoiceOf, invoicePdfOf } from '../services/invoice-render.js';
 import { viesCheck } from '../services/vies.js';
+import { contentLang, ct, ctf } from '../i18n/content.js';
 
 export type { LineItem };
 
@@ -396,9 +397,9 @@ async function sendInvoiceNow(app: App, locationId: string, inv0: Inv, opts: Sen
   // A credit note is stored with negative amounts; the mail says "deine Gutschrift … über 11,90 €", not "über -11,90 €".
   const shown = inv.kind === 'credit_note' ? Math.abs(inv.total_cents) : inv.total_cents;
   const vars = { contact: contactVars(c), location: loc, invoice: { ...stripSnapshot(inv), number: inv.number, url, pdf_url: `${url}/pdf`, doc, total: centsToMoney(shown, inv.currency) } };
-  const subject = render(opts.subject || `${doc} {{invoice.number}} von {{location.name}}`, vars);
-  const attachNote = channel === 'email' && opts.attach_pdf !== false && cfg.attach_pdf !== false ? '\n(PDF im Anhang)' : '';
-  const body = render(opts.body || `Hallo {{contact.first_name|}},\n\nanbei ${isQuote ? 'unser Angebot' : inv.kind === 'credit_note' ? 'deine Gutschrift' : 'deine Rechnung'} {{invoice.number}} über {{invoice.total}}:${attachNote}\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}`, vars);
+  const subject = render(opts.subject || ctf('{doc} {{invoice.number}} von {{location.name}}', { doc: contentLang() !== 'de' && doc === 'Rechnung' ? 'Invoice' : ct(doc) }), vars);
+  const attachNote = channel === 'email' && opts.attach_pdf !== false && cfg.attach_pdf !== false ? ct('\n(PDF im Anhang)') : '';
+  const body = render(opts.body || ctf(isQuote ? 'Hallo {{contact.first_name|}},\n\nanbei unser Angebot {{invoice.number}} über {{invoice.total}}:{note}\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}' : inv.kind === 'credit_note' ? 'Hallo {{contact.first_name|}},\n\nanbei deine Gutschrift {{invoice.number}} über {{invoice.total}}:{note}\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}' : 'Hallo {{contact.first_name|}},\n\nanbei deine Rechnung {{invoice.number}} über {{invoice.total}}:{note}\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}', { note: attachNote }), vars);
   const attachments: { filename: string; content: string; contentType: string; encoding?: 'base64' }[] = [];
   if (channel === 'email' && opts.attach_pdf !== false && cfg.attach_pdf !== false) {
     // a module may hand the hybrid e-invoice PDF (ZUGFeRD) instead – it archives that copy itself

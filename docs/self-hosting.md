@@ -15,6 +15,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_BASE_URL` | Public address for links in e-mails (booking, invoice, unsubscribe). **Set it.** |
 | `PGHL_DOMAIN` | Domain for the bundled Caddy (`docker compose --profile caddy`) and the Traefik example; set by `scripts/install.sh` |
 | `PGHL_TIMEZONE` | Time zone of the first sub-account and of the demo reset (default `Europe/Berlin`) |
+| `PGHL_LANGUAGE` | Language of the texts the CRM writes itself: defaults of new sub-accounts (pipeline, project, channels), default emails, voicemail and live chat texts, the public pages, the contact timeline, the language the AI answers in, the AI phone agent's default voice, and the app language for browsers asking for none we have (`de`, `en` or `es`, default `de`). Rename defaults already stored with `npm run content-lang` (`--dry-run` to preview) |
 | `PGHL_DATA_DIR` | Database, uploads, keys (default `./data`, `/data` in the container) |
 | `PORT`, `PGHL_PORT` | Port (default 4700) |
 | `PGHL_HOST`, `PGHL_WEB_DIR` | Listen address (default `127.0.0.1`, `0.0.0.0` with `PGHL_BEHIND_PROXY=1`) and folder of the built interface (default `./dist-web`) |

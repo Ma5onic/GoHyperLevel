@@ -2,6 +2,7 @@ import type { App, Module } from '../core/app.js';
 import { bad, notFound, str } from '../core/http.js';
 import { render } from '../core/template.js';
 import { now } from '../core/util.js';
+import { contentLang, ct } from '../i18n/content.js';
 
 /**
  * Eigene Texte für System-Mails – docs/saas.md#system-mails. The agency rewrites subject and text of the mails the system sends to
@@ -46,7 +47,9 @@ export const systemMailsModule: Module = {
 
     /** The agency's text for a system mail, or the sender's built-in one. Values are plain text (the senders escape for HTML). */
     app.services.systemMail = (key: string, fallback: { subject: string; text: string }, vars: Record<string, unknown>) => {
-      const c = custom(key);
+      // No text of the agency's: outside German the built-in default in the content language (PGHL_LANGUAGE) goes out.
+      const d = SYSTEM_MAILS[key];
+      const c = custom(key) ?? (contentLang() !== 'de' && d ? { subject: ct(d.subject), body: ct(d.body) } : undefined);
       if (!c) return fallback;
       try {
         const subject = render(c.subject, vars).replace(/[\r\n]+/g, ' ').trim();
@@ -61,7 +64,7 @@ export const systemMailsModule: Module = {
     router.get('/api/agency/system-mails', 'admin', () =>
       Object.entries(SYSTEM_MAILS).map(([key, d]) => {
         const c = custom(key);
-        return { key, label: d.label, vars: d.vars, default_subject: d.subject, default_body: d.body, subject: c?.subject ?? '', body: c?.body ?? '', custom: !!c, updated_at: c?.updated_at ?? null };
+        return { key, label: d.label, vars: d.vars, default_subject: ct(d.subject), default_body: ct(d.body), subject: c?.subject ?? '', body: c?.body ?? '', custom: !!c, updated_at: c?.updated_at ?? null };
       }),
     );
     router.put('/api/agency/system-mails/:key', 'admin', (ctx) => {

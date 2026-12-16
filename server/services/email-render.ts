@@ -10,6 +10,7 @@
  */
 
 export type Align = 'left' | 'center' | 'right';
+import { ct, ctDeep } from '../i18n/content.js';
 export type BlockType = 'heading' | 'text' | 'image' | 'button' | 'divider' | 'spacer' | 'social' | 'video' | 'html' | 'footer';
 
 export interface BlockStyle {
@@ -174,7 +175,12 @@ export const DEFAULT_SETTINGS: EmailSettings = {
   preheader: '',
 };
 
+/** A new block's defaults, its texts in the content language (PGHL_LANGUAGE). */
 export function blockDefaults(type: BlockType): { props: Record<string, any>; style: BlockStyle } {
+  return ctDeep(blockDefaultsDe(type));
+}
+
+function blockDefaultsDe(type: BlockType): { props: Record<string, any>; style: BlockStyle } {
   const style: BlockStyle = { paddingY: 10, paddingX: 24, align: 'left', color: '', background: '' };
   switch (type) {
     case 'heading':
@@ -277,7 +283,7 @@ function cleanProps(type: BlockType, p: any): Record<string, any> {
     case 'html':
       return { html: text(p.html, 50_000) };
     case 'footer':
-      return { company: text(p.company, 300), address: text(p.address, 500), text: text(p.text, 1000), unsubscribeLabel: text(p.unsubscribeLabel, 80) || 'Abmelden', ...(text(p.preferencesLabel, 80).trim() ? { preferencesLabel: text(p.preferencesLabel, 80).trim() } : {}) };
+      return { company: text(p.company, 300), address: text(p.address, 500), text: text(p.text, 1000), unsubscribeLabel: text(p.unsubscribeLabel, 80) || ct('Abmelden'), ...(text(p.preferencesLabel, 80).trim() ? { preferencesLabel: text(p.preferencesLabel, 80).trim() } : {}) };
   }
 }
 
@@ -603,7 +609,7 @@ function renderBlock(b: Block, ctx: Ctx, inner: number): string {
       const cls = ctx.dark && !st.background ? ' class="pg-muted"' : '';
       const lines = [p.company && `<strong>${escapeHtml(p.company)}</strong>`, p.address && escapeHtml(p.address).replace(/\n/g, '<br>'), p.text && inline(p.text, fc)].filter(Boolean);
       const prefs = p.preferencesLabel ? `<a href="${PREFERENCES_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.preferencesLabel)}</a> · ` : '';
-      const unsub = `${prefs}<a href="${UNSUBSCRIBE_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.unsubscribeLabel || 'Abmelden')}</a>`;
+      const unsub = `${prefs}<a href="${UNSUBSCRIBE_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.unsubscribeLabel || ct('Abmelden'))}</a>`;
       return td(
         [...lines, unsub].map((l, i, all) => `<p style="margin:0 0 ${i === all.length - 1 ? 0 : 6}px;">${l}</p>`).join(''),
         `${font}font-size:${st.fontSize ?? 12}px;line-height:1.5;color:${fc};`,
@@ -754,7 +760,7 @@ function blockText(b: Block): string {
     case 'html':
       return htmlToText(cleanHtmlBlock(p.html));
     case 'footer':
-      return ['--', p.company, p.address, p.text && inlinePlain(p.text), p.preferencesLabel && `${p.preferencesLabel}: ${PREFERENCES_TOKEN}`, `${p.unsubscribeLabel || 'Abmelden'}: ${UNSUBSCRIBE_TOKEN}`].filter(Boolean).join('\n');
+      return ['--', p.company, p.address, p.text && inlinePlain(p.text), p.preferencesLabel && `${p.preferencesLabel}: ${PREFERENCES_TOKEN}`, `${p.unsubscribeLabel || ct('Abmelden')}: ${UNSUBSCRIBE_TOKEN}`].filter(Boolean).join('\n');
   }
 }
 

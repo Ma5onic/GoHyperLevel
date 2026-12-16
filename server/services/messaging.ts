@@ -6,6 +6,7 @@ import { safeFetch } from './net.js';
 import { getContact, logActivity, upsertContact, type Contact } from './contacts.js';
 import { PREFERENCES_TOKEN, UNSUBSCRIBE_TOKEN, htmlToText, isFullHtmlDocument } from './email-render.js';
 import { inboundGate } from './inbound-gate.js';
+import { ct } from '../i18n/content.js';
 
 /** %%preferences_url%% in a hand-built footer becomes the link to the preference centre (the unsubscribe link when there is none). */
 export { PREFERENCES_TOKEN };
@@ -240,7 +241,7 @@ function withPrefsLink(html: string, prefsUrl: string): string {
   const m = /<a\b[^>]*\bhref="%%unsubscribe_url%%"[^>]*>/i.exec(html);
   if (!m) return html;
   const style = /\bstyle="([^"]*)"/i.exec(m[0])?.[1];
-  return `${html.slice(0, m.index)}<a href="${PREFERENCES_TOKEN}" target="_blank"${style ? ` style="${style}"` : ''}>Einstellungen</a> · ${html.slice(m.index)}`;
+  return `${html.slice(0, m.index)}<a href="${PREFERENCES_TOKEN}" target="_blank"${style ? ` style="${style}"` : ''}>${ct('Einstellungen')}</a> · ${html.slice(m.index)}`;
 }
 
 /**
@@ -253,9 +254,9 @@ function withPrefsLink(html: string, prefsUrl: string): string {
 export function composeEmail(o: { body: string; isHtml?: boolean; text?: string; unsubUrl: string; /** Preference centre (modules/consent-pages.ts): a second link in the footer and for %%preferences_url%%. */ prefsUrl?: string; company: string; address?: string; unsubscribe?: boolean }): { html: string; text: string } {
   const withUnsub = o.unsubscribe !== false;
   const legal = `${escapeHtml(o.company)}${o.address ? ' · ' + escapeHtml(o.address) : ''}`;
-  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `Einstellungen: ${o.prefsUrl}\n` : ''}Abmelden: ${o.unsubUrl}` : ''}`;
-  const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">Einstellungen</a> · ` : '';
-  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">Abmelden</a>`;
+  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `${ct('Einstellungen')}: ${o.prefsUrl}\n` : ''}${ct('Abmelden')}: ${o.unsubUrl}` : ''}`;
+  const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">${ct('Einstellungen')}</a> · ` : '';
+  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">${ct('Abmelden')}</a>`;
   const swap = (s: string) => s.split(UNSUBSCRIBE_TOKEN).join(o.unsubUrl).split(PREFERENCES_TOKEN).join(o.prefsUrl ?? o.unsubUrl);
   if (o.isHtml && isFullHtmlDocument(o.body)) {
     let html = o.body;
@@ -271,7 +272,7 @@ export function composeEmail(o: { body: string; isHtml?: boolean; text?: string;
     let text = o.text?.trim() ? o.text : htmlToText(o.body);
     if (text.includes(UNSUBSCRIBE_TOKEN) && o.prefsUrl && !text.includes(PREFERENCES_TOKEN)) {
       const at = text.lastIndexOf('\n', text.indexOf(UNSUBSCRIBE_TOKEN)) + 1;
-      text = `${text.slice(0, at)}Einstellungen: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
+      text = `${text.slice(0, at)}${ct('Einstellungen')}: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
     }
     return { html, text: text.includes(UNSUBSCRIBE_TOKEN) ? swap(text) : text + legalText };
   }

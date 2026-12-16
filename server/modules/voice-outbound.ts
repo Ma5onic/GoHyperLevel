@@ -1,4 +1,5 @@
 import type { LocationRow, Module } from '../core/app.js';
+import { voiceText } from '../services/voice-ai.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, clampLimit, notFound, num, str, text, type Ctx } from '../core/http.js';
 import { render } from '../core/template.js';
@@ -223,7 +224,7 @@ export const voiceOutboundModule: Module = {
       const from: string = app.services.callerIds?.pick(loc, want) ?? (want && cfg.numbers.includes(want) ? want : cfg.numbers[0]);
       const loc0 = app.location(loc)!;
       const vars = { contact: contactVars(contact), location: loc0 };
-      const greeting = render(input.greeting?.trim() || GOALS[goal].greeting, vars).replace(/\s+([,.?!])/g, '$1').slice(0, 500);
+      const greeting = render(input.greeting?.trim() || voiceText(GOALS[goal].greeting), vars).replace(/\s+([,.?!])/g, '$1').slice(0, 500);
       const t = now();
       const callId = id();
       db.insert('calls', { id: callId, location_id: loc, contact_id: contact.id, direction: 'out', from_number: from, to_number: to, status: 'initiated', route_kind: 'voice_ai', started_at: t, updated_at: t });

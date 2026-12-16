@@ -1,4 +1,5 @@
 import type { App } from '../core/app.js';
+import { aiLang } from '../i18n/content.js';
 import { id } from '../core/util.js';
 import type { ActionOutcome } from './workflow-engine.js';
 import { assign, describeTarget, preview, requireText, rowsOf, text, toText, type ActionDef, type FieldDef } from './wfx-kit.js';
@@ -184,7 +185,7 @@ export function aiActions(app: App): ActionDef[] {
       fields: [
         inputField,
         { key: 'style', label: 'Stil', type: 'select', options: [['short', 'Ein bis zwei Sätze'], ['bullets', 'Stichpunkte'], ['paragraph', 'Ein Absatz']], default: 'short' },
-        { key: 'language', label: 'Sprache', type: 'text', default: 'Deutsch' },
+        { key: 'language', label: 'Sprache', type: 'text', default: aiLang() === 'Deutsch' ? 'Deutsch' : aiLang() === 'Spanisch' ? 'Español' : 'English' },
         TARGET('var.zusammenfassung'),
         { key: 'also_note', label: 'Zusätzlich als Notiz am Kontakt speichern', type: 'bool' },
       ],
@@ -194,7 +195,7 @@ export function aiActions(app: App): ActionDef[] {
     run: async (run, step, vars) => {
       const style = step.style === 'bullets' ? 'als kurze Stichpunkte (je Zeile ein „- “)' : step.style === 'paragraph' ? 'als ein zusammenhängender Absatz (höchstens 6 Sätze)' : 'in höchstens zwei Sätzen';
       const schema = { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'], additionalProperties: false };
-      const r = await ask(run, `Fasse den Text ${style} zusammen. Sprache: ${String(step.language || 'Deutsch').slice(0, 30)}. Erfinde nichts dazu.`, schema, inputOf(step, vars), 700);
+      const r = await ask(run, `Fasse den Text ${style} zusammen. Sprache: ${String(step.language || aiLang()).slice(0, 30)}. Erfinde nichts dazu.`, schema, inputOf(step, vars), 700);
       const summary = String(r.summary ?? '').trim().slice(0, 5000);
       if (!summary) throw new Error('Die KI hat keine Zusammenfassung geliefert');
       const out = assign({ result: '', output: { summary } }, step.save_to, summary, 'var.zusammenfassung');

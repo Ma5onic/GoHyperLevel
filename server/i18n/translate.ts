@@ -13,7 +13,8 @@ const MAX_LENGTH = 2000;
 /** A value left in German prose: filling it into an English frame would give a half-German sentence. */
 const GERMAN = /[äöüÄÖÜß]|\b(der|die|das|des|dem|den|ein|eine|einen|einer|eines|und|oder|nicht|ist|sind|für|von|vom|mit|im|zum|zur|bei|kein|keine|fehlt|ungültig)\b/i;
 
-export function makeTranslator(map: Record<string, string>): Translator {
+/** `values: 'any'` fills names and other values into the frame as they are (public pages: a company called „Müller“ is a name, not German prose). */
+export function makeTranslator(map: Record<string, string>, o: { values?: 'english' | 'any' } = {}): Translator {
   let patterns: { re: RegExp; en: string; frame: number }[] | undefined;
   const compiled = () =>
     (patterns ??= Object.entries(map)
@@ -38,7 +39,7 @@ export function makeTranslator(map: Record<string, string>): Translator {
       if (!m) continue;
       const vals = m.slice(1).map((v) => {
         const en = t(v ?? '', depth + 1);
-        return { en, german: en === v && GERMAN.test(v) };
+        return { en, german: o.values !== 'any' && en === v && GERMAN.test(v) };
       });
       // a value we cannot translate keeps the whole text German rather than mixing the two languages
       if (vals.some((v) => v.german)) continue;

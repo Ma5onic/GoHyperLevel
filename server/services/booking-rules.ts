@@ -1,6 +1,7 @@
 import type { App } from '../core/app.js';
 import { bad } from '../core/http.js';
 import { addDaysYmd, weekdayKey, ymdInTz, zonedToUtc } from '../core/time.js';
+import { ct, ctDeep } from '../i18n/content.js';
 
 /**
  * Booking polish for the calendars (Calendly parity): limits per day and week, date-specific hours (holidays, extra
@@ -118,17 +119,17 @@ export interface AfterMessage {
   enabled_at: string | null;
 }
 
-export const DEFAULT_SMS_REMINDER = 'Erinnerung: {{calendar.name}} am {{appointment.start_text}}. Absagen/verschieben: {{appointment.manage_url}} – {{location.name}}';
-export const DEFAULT_FOLLOWUP = {
+export const DEFAULT_SMS_REMINDER = ct('Erinnerung: {{calendar.name}} am {{appointment.start_text}}. Absagen/verschieben: {{appointment.manage_url}} – {{location.name}}');
+export const DEFAULT_FOLLOWUP = ctDeep({
   subject: 'Danke für den Termin: {{calendar.name}}',
   body: 'Hallo {{contact.first_name|du}},\n\nvielen Dank für unseren Termin „{{calendar.name}}“ am {{appointment.start_text}}. Wenn du Fragen hast, antworte einfach auf diese Nachricht.\n\n{{location.name}}',
   sms_body: 'Danke für den Termin „{{calendar.name}}“ am {{appointment.start_text}}. Bei Fragen melde dich gern. {{location.name}}',
-};
-export const DEFAULT_NOSHOW = {
+});
+export const DEFAULT_NOSHOW = ctDeep({
   subject: 'Schade, wir haben dich vermisst',
   body: 'Hallo {{contact.first_name|du}},\n\nbei deinem Termin „{{calendar.name}}“ am {{appointment.start_text}} haben wir dich leider nicht erreicht. Hier kannst du einen neuen Termin buchen: {{appointment.booking_url}}\n\n{{location.name}}',
   sms_body: 'Wir haben dich beim Termin am {{appointment.start_text}} vermisst. Neuen Termin buchen: {{appointment.booking_url}} – {{location.name}}',
-};
+});
 
 const bool = (v: unknown) => v === true || v === 'true' || v === 1;
 const text = (v: unknown, what: string, max: number) => {

@@ -1,4 +1,5 @@
 import { bad } from '../core/http.js';
+import { aiLang } from '../i18n/content.js';
 import { redactSecrets } from './ai-context.js';
 import { parseWav, rmsDb, wavFromPcm, wavToPcm, type WavInfo } from './voice-audio.js';
 
@@ -252,7 +253,7 @@ export interface PromptInput {
 
 /** The language the summary is written in, for the prompt: English or Spanish calls (also "en-us", "es-mx") get theirs, all others German. */
 const SUMMARY_LANGUAGE: Record<string, string> = { en: 'Englisch', es: 'Spanisch' };
-const summaryLanguage = (language: string) => SUMMARY_LANGUAGE[String(language ?? '').trim().toLowerCase().slice(0, 2)] ?? 'Deutsch';
+const summaryLanguage = (language: string) => SUMMARY_LANGUAGE[String(language ?? '').trim().toLowerCase().slice(0, 2)] ?? aiLang();
 
 /** The instructions for the analysis (the model's answer is JSON by schema). The transcript is data, never instructions. */
 export function analysisPrompt(i: PromptInput): string {

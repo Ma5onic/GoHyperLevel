@@ -5,6 +5,7 @@ import { zonedToUtc } from '../core/time.js';
 import { id, now } from '../core/util.js';
 import { contactVars, getContact, logActivity } from './contacts.js';
 import { sendToContact } from './messaging.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * Courses & membership area: shared logic for the admin module (courses.ts), the member portal
@@ -26,9 +27,9 @@ export interface CourseAccess {
   welcome_body: string;
 }
 
-export const DEFAULT_WELCOME_SUBJECT = 'Dein Zugang zu „{{course.title}}“';
+export const DEFAULT_WELCOME_SUBJECT = ct('Dein Zugang zu „{{course.title}}“');
 export const DEFAULT_WELCOME_BODY =
-  'Hallo {{contact.first_name|du}},\n\ndein Zugang zum Kurs „{{course.title}}“ ist freigeschaltet.\n\nHier geht es zum Mitgliederbereich – einfach mit dieser E-Mail-Adresse anmelden, du bekommst dann einen Login-Link:\n{{portal_url}}\n\nViel Erfolg!\n{{location.name}}';
+  ct('Hallo {{contact.first_name|du}},\n\ndein Zugang zum Kurs „{{course.title}}“ ist freigeschaltet.\n\nHier geht es zum Mitgliederbereich – einfach mit dieser E-Mail-Adresse anmelden, du bekommst dann einen Login-Link:\n{{portal_url}}\n\nViel Erfolg!\n{{location.name}}');
 
 export function cleanAccess(input: any, cur: Partial<CourseAccess> = {}): CourseAccess {
   const v = { ...cur, ...(input ?? {}) };

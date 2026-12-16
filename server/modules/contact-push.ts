@@ -7,6 +7,7 @@ import { finishOutbound, getAccount, recordOutbound, saveAccount, type ChannelAc
 import { getContact } from '../services/contacts.js';
 import { fromB64u, generateVapidKeys, isPushEndpoint, sendWebPush, type VapidKeys } from '../services/webpush.js';
 import { openSecret, sealSecret } from './mail-sync.js';
+import { ctDeep } from '../i18n/content.js';
 
 /**
  * Browser push to contacts: visitors of funnel pages can allow notifications (a small bell button;
@@ -17,7 +18,7 @@ import { openSecret, sealSecret } from './mail-sync.js';
  */
 
 const CH = 'push';
-const DEFAULTS = { button: 'Benachrichtigungen', title: 'Keine Neuigkeit verpassen', text: 'Wir schicken dir eine kurze Mitteilung, wenn es etwas Neues gibt. Abbestellen geht jederzeit in den Browser-Einstellungen.' };
+const DEFAULTS = ctDeep({ button: 'Benachrichtigungen', title: 'Keine Neuigkeit verpassen', text: 'Wir schicken dir eine kurze Mitteilung, wenn es etwas Neues gibt. Abbestellen geht jederzeit in den Browser-Einstellungen.' });
 
 export interface ContactPushInput {
   contactId: string;

@@ -14,6 +14,7 @@ import { PURPOSES } from './ai-assistant.js';
 import { aiConnections } from './ai-connections.js';
 import type { Tool } from './mcp.js';
 import { PUSH_KINDS } from './push.js';
+import { contentLang } from '../i18n/content.js';
 
 /**
  * Fokus-Modus mit Companion (docs/living-boards.md#fokus-modus-mit-companion): the person's companion – the built-in HyperLevel
@@ -134,7 +135,7 @@ export const companionModule: Module = {
     };
     const tzOf = (loc: string, p?: CompanionPrefs) => p?.tz || app.location(loc)?.timezone || 'Europe/Berlin';
     const asLang = (v?: string | null): Lang | null => (v === 'en' || v === 'de' || v === 'es' ? v : null);
-    const langOf = (u: User, q?: string | null): Lang => asLang(q) ?? asLang(db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang) ?? 'de';
+    const langOf = (u: User, q?: string | null): Lang => asLang(q) ?? asLang(db.get<{ lang: string | null }>('SELECT lang FROM users WHERE id = ?', u.id)?.lang) ?? contentLang();
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
 
     // --- preferences -----------------------------------------------------------------------------------------------------
@@ -172,7 +173,7 @@ export const companionModule: Module = {
     const baseOf = (u: User | null, loc: string): AssistantDefaults => {
       const l = locDefaults(loc);
       const a = agencyDefaults();
-      return { name: l.name || a.name || defaultName(u ? langOf(u) : 'de'), avatar: l.avatar || a.avatar };
+      return { name: l.name || a.name || defaultName(u ? langOf(u) : contentLang()), avatar: l.avatar || a.avatar };
     };
     const mayDefault = (u: User) => u.role === 'admin' || !u.permissions || u.permissions.includes('settings');
     const nameOf = (p: CompanionPrefs, u: User, loc: string) => p.name || agentOf(p, u, loc)?.name || baseOf(u, loc).name;
@@ -345,7 +346,7 @@ export const companionModule: Module = {
       // asking changes nothing (an AI call is logged in ai_calls like every other)
       ctx.skipAfterWrite = true;
       const q = ctx.query.get('lang');
-      const lang: Lang = ctx.user ? langOf(ctx.user, q) : (asLang(q) ?? 'de');
+      const lang: Lang = ctx.user ? langOf(ctx.user, q) : (asLang(q) ?? contentLang());
       const rules = ctx.query.get('rules') === '1' || ctx.query.get('rules') === 'true' || !ctx.user || ctx.viaApiKey;
       return buildBriefing(ctx, { lang, ai: !rules });
     });

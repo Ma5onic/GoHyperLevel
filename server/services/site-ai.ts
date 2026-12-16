@@ -68,7 +68,7 @@ export const briefProblem = (b: Brief) => (b.business.length + b.offer.length + 
 
 const LANG_RULE: Record<Lang, string> = {
   de: 'Alle Texte auf Deutsch.',
-  en: 'All page texts in English (British spelling is fine).',
+  en: 'All page texts in English (Canadian spelling).',
   es: 'Todos los textos en español neutro internacional („du“ = tú, „Sie“ = usted).',
 };
 const ADDRESS_RULE = { du: 'Sprich Besucher mit „du“ an (klein geschrieben).', sie: 'Sprich Besucher mit „Sie“ an.' };

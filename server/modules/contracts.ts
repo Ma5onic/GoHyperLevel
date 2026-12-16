@@ -6,6 +6,7 @@ import { formatInTz } from '../core/time.js';
 import { id, now, sha256, token } from '../core/util.js';
 import { contactVars, getContact, logActivity } from '../services/contacts.js';
 import { notifyTeam, sendToContact } from '../services/messaging.js';
+import { contentLang, ct, ctf } from '../i18n/content.js';
 
 /**
  * Contracts with electronic signature: write (or start from a template), send a link, the client
@@ -55,7 +56,7 @@ function publicUrl(app: App, c: any) {
 
 function auditHtml(app: App, c: any) {
   const loc = app.location(c.location_id)!;
-  const when = (v: string) => (v ? formatInTz(v, loc.timezone, { weekday: undefined }) + ' Uhr' : '');
+  const when = (v: string) => (v ? formatInTz(v, loc.timezone, { weekday: undefined }) + (contentLang() === 'de' ? ' Uhr' : '') : '');
   const rows = [
     ['Gesendet', when(c.sent_at)],
     ['Geöffnet', when(c.viewed_at)],
@@ -262,8 +263,8 @@ export const contractsModule: Module = {
       const msg = await sendToContact(app, ctx.locationId, {
         contactId: contact.id,
         channel,
-        subject: render(str(ctx.body.subject, 'Betreff', { max: 300 }) || 'Bitte unterschreiben: {{contract.title}}', vars),
-        body: render(str(ctx.body.body, 'Nachricht', { max: 20_000 }) || 'Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}', vars),
+        subject: render(str(ctx.body.subject, 'Betreff', { max: 300 }) || ct('Bitte unterschreiben: {{contract.title}}'), vars),
+        body: render(str(ctx.body.body, 'Nachricht', { max: 20_000 }) || ct('Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}'), vars),
         userId: ctx.user?.id,
         source: 'Vertrag',
       });
@@ -307,8 +308,8 @@ export const contractsModule: Module = {
         void sendToContact(app, c.location_id, {
           contactId: contact.id,
           channel: 'email',
-          subject: `Deine Kopie: ${c.title}`,
-          body: `Hallo ${name},\n\ndanke für deine Unterschrift. Hier kannst du den unterschriebenen Vertrag jederzeit ansehen und als PDF speichern:\n${publicUrl(app, c)}`,
+          subject: ctf('Deine Kopie: {title}', { title: c.title }),
+          body: ctf('Hallo {name},\n\ndanke für deine Unterschrift. Hier kannst du den unterschriebenen Vertrag jederzeit ansehen und als PDF speichern:\n{url}', { name, url: publicUrl(app, c) }),
           source: 'Vertrag',
           ignoreDnd: true,
         });

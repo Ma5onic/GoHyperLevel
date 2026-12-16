@@ -751,7 +751,7 @@ export default {
   'KI-Assistent einrichten': 'Configurar el asistente de IA',
   'Erst oben Twilio-Zugang und Nummer eintragen.': 'Primero introduce arriba el acceso a Twilio y el número.',
   'Wann nimmt der Agent ab?': '¿Cuándo contesta el agente?',
-  'Deutsch (de-DE), neuronale Stimmen von Amazon Polly und Google über Twilio. Eigene Stimme (ElevenLabs, OpenAI, Deepgram …) und Live-Stream:': 'Alemán (de-DE), voces neuronales de Amazon Polly y Google a través de Twilio. Voz propia (ElevenLabs, OpenAI, Deepgram …) y transmisión en directo:',
+  'Die Stimme bestimmt die Sprache des Anrufs: Deutsch (de-DE) oder Englisch (en-CA), neuronale Stimmen von Amazon Polly und Google über Twilio. Eigene Stimme (ElevenLabs, OpenAI, Deepgram …) und Live-Stream:': 'La voz determina el idioma de la llamada: alemán (de-DE) o inglés (en-CA), voces neuronales de Amazon Polly y Google a través de Twilio. Voz propia (ElevenLabs, OpenAI, Deepgram …) y transmisión en directo:',
   'Einstellungen → Stimme': 'Configuración → Voz',
   'Begrüßung': 'Saludo',
   'Platzhalter: {{location.name}}, {{contact.first_name}} (wenn die Nummer bekannt ist). Ehrlich sagen, dass hier eine KI spricht.': 'Marcadores de posición: {{location.name}}, {{contact.first_name}} (cuando se conoce el número). Di con honestidad que aquí habla una IA.',

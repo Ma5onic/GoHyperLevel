@@ -12,6 +12,7 @@ import { callRoute } from '../services/route-call.js';
 import { backgroundCtx, userFromRow } from './agent.js';
 import { PURPOSES } from './ai-assistant.js';
 import type { Tool } from './mcp.js';
+import { contentLang } from '../i18n/content.js';
 
 /**
  * Jarvis als Business Developer (docs/living-boards.md#business-developer) – a module of its own next to the companion:
@@ -182,7 +183,7 @@ export const companionGrowthModule: Module = {
       return ctx.user;
     };
     const mayOpen = (u: User, loc: string) => u.role === 'admin' || u.locations.includes(loc);
-    const langOf = (ctx: Ctx, q?: string | null): Lang => (q === 'en' || q === 'de' || q === 'es' ? q : ctx.user && !ctx.viaApiKey ? cmp().langOf(ctx.user) : 'de');
+    const langOf = (ctx: Ctx, q?: string | null): Lang => (q === 'en' || q === 'de' || q === 'es' ? q : ctx.user && !ctx.viaApiKey ? cmp().langOf(ctx.user) : contentLang());
 
     // --- memory: what was said, what was declined ---------------------------------------------------------------------------
     const memoryOf = (userId: string, loc: string): MemoryRow[] => {

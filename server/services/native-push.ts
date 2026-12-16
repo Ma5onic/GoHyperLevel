@@ -1,6 +1,7 @@
 import { createSign, sign as edSign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { connect } from 'node:http2';
+import { ct } from '../i18n/content.js';
 
 /**
  * Native push for the apps (FCM for Android, APNs for iOS) – used by the push relay (`PGHL_PUSH_RELAY=1`, modules/push-relay.ts)
@@ -46,7 +47,7 @@ export const GENERIC_TITLES: Record<string, string> = {
   canvas: 'Neue Erwähnung',
   test: 'Test-Benachrichtigung',
 };
-export const DEFAULT_TITLE = 'Neue Nachricht';
+export const DEFAULT_TITLE = ct('Neue Nachricht');
 
 const plain = (v: unknown, max: number) =>
   String(v ?? '')

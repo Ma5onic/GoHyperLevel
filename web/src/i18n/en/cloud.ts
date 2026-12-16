@@ -57,7 +57,7 @@ export default {
   'mit deinem Schlüssel – eigene Schlüssel sind unbegrenzt': 'with your key – customers\' own keys are unlimited',
   'Medien-Speicher in MB': 'Media storage in MB',
   'KI-Aufruf': 'AI call',
-  'Vertretungsberechtigt': 'Authorised representative',
+  'Vertretungsberechtigt': 'Authorized representative',
   'Straße und Hausnummer': 'Street and number',
   'PLZ und Ort': 'Postcode and city',
   'Land': 'Country',

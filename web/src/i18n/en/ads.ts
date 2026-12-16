@@ -105,7 +105,7 @@ export default {
   'z. B. Sommer-Aktion Yoga': 'e.g. Summer yoga promotion',
   'Nur bei Meta': 'Meta only',
   'Art der Anzeige': 'Type of ad',
-  'Ereignis, auf das optimiert wird': 'Event to optimise for',
+  'Ereignis, auf das optimiert wird': 'Event to optimize for',
   'Pixel {pixel_id}': 'Pixel {pixel_id}',
   'Dafür braucht es ein Meta-Pixel (Verbindungen).': 'This needs a Meta pixel (Connections).',
   'Kauf': 'Purchase',

@@ -9,6 +9,7 @@ import { sendToContact } from '../services/messaging.js';
 import { sign, verifySig } from '../services/helpdesk.js';
 import { addTicketEvent, getTicketRow, loadHelpdeskSettings, renderTicketText } from '../services/tickets.js';
 import { render } from '../core/template.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * Customer satisfaction: after a ticket is solved the contact gets a signed CSAT link (1–5 + comment);
@@ -250,9 +251,9 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
         if (!['email', 'sms'].includes(b.channel)) throw bad('Kanal: email oder sms');
         out.channel = b.channel;
       }
-      if (b.subject !== undefined || !cur) out.subject = str(b.subject, 'Betreff', { max: 300 }) || 'Kurze Frage: Würdest du uns weiterempfehlen?';
+      if (b.subject !== undefined || !cur) out.subject = str(b.subject, 'Betreff', { max: 300 }) || ct('Kurze Frage: Würdest du uns weiterempfehlen?');
       if (b.body !== undefined || !cur) {
-        const body = str(b.body, 'Text', { max: 10_000 }) || 'Hallo {{contact.first_name|}},\n\nwie wahrscheinlich ist es, dass du uns weiterempfiehlst? Eine Antwort dauert 10 Sekunden:\n\n{{nps_link}}\n\nDanke!\n{{location.name}}';
+        const body = str(b.body, 'Text', { max: 10_000 }) || ct('Hallo {{contact.first_name|}},\n\nwie wahrscheinlich ist es, dass du uns weiterempfiehlst? Eine Antwort dauert 10 Sekunden:\n\n{{nps_link}}\n\nDanke!\n{{location.name}}');
         if (!body.includes('{{nps_link}}')) throw bad('Der Text braucht den Platzhalter {{nps_link}}');
         out.body = body;
       }

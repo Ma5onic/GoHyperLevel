@@ -25,7 +25,7 @@ export default {
   Zahlung: 'Payment',
   'erstattet {amount}': 'refunded {amount}',
   'Rechnung {number}': 'Invoice {number}',
-  'Rechnung nicht festgeschrieben: {error}': 'Invoice not finalised: {error}',
+  'Rechnung nicht festgeschrieben: {error}': 'Invoice not finalized: {error}',
   'Betrag passt nicht: {text}': 'Amount does not match: {text}',
   'Verkaufte Gutscheine: {codes}': 'Gift cards sold: {codes}',
   Versand: 'Shipping',

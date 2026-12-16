@@ -80,7 +80,7 @@ export function VoiceAiSettings() {
         </Field>
         <Field label={t('Stimme')} hint={
             <>
-              {t('Deutsch (de-DE), neuronale Stimmen von Amazon Polly und Google über Twilio. Eigene Stimme (ElevenLabs, OpenAI, Deepgram …) und Live-Stream:')} <Link to="settings/voice">{t('Einstellungen → Stimme')}</Link>.
+              {t('Die Stimme bestimmt die Sprache des Anrufs: Deutsch (de-DE) oder Englisch (en-CA), neuronale Stimmen von Amazon Polly und Google über Twilio. Eigene Stimme (ElevenLabs, OpenAI, Deepgram …) und Live-Stream:')} <Link to="settings/voice">{t('Einstellungen → Stimme')}</Link>.
             </>
           }>
           <Select value={s.voice} onChange={(v) => set({ voice: v })} options={d.voices.map((v: any) => [v.id, v.label])} />

@@ -354,7 +354,7 @@ export default {
   'Wandert zu „': 'Moves to “',
   ', {other_links} weitere Verknüpfungen': ', {other_links} more associations',
   '. Die beiden Konversationen werden eine.': '. The two conversations become one.',
-  'Ich bestätige: {frozen_invoices} festgeschriebene Rechnung(en) verlieren die Verknüpfung zum Kontakt (der Rechnungsinhalt bleibt unverändert).': 'I confirm: {frozen_invoices} finalised invoice(s) lose their link to the contact (the invoice content stays unchanged).',
+  'Ich bestätige: {frozen_invoices} festgeschriebene Rechnung(en) verlieren die Verknüpfung zum Kontakt (der Rechnungsinhalt bleibt unverändert).': 'I confirm: {frozen_invoices} finalized invoice(s) lose their link to the contact (the invoice content stays unchanged).',
   '{scanned} Kontakte geprüft · {n} mögliche Dubletten': { one: '{scanned} contacts checked · {n} possible duplicate', other: '{scanned} contacts checked · {n} possible duplicates' },
   'Nur sichere (E-Mail, Telefon, Name + Firma)': 'Certain only (email, phone, name + company)',
   'Keine Dubletten gefunden. Der Assistent prüft E-Mail-Adressen, Telefonnummern (in jeder Schreibweise) und Namen bei derselben Firma.': 'No duplicates found. The assistant checks email addresses, phone numbers (in any notation) and names at the same company.',

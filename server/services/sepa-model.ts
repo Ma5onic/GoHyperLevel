@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { addDaysYmd } from '../core/time.js';
 import { checkBic, checkIban, normalizeIban } from './invoice-model.js';
 import type { Scheme, SeqType } from './sepa-xml.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * SEPA direct debit without a payment provider – the pure part: creditor identifier and IBAN/BIC checks, mandate
@@ -273,8 +274,8 @@ export const textHash = (text: string) => createHash('sha256').update(normText(t
 
 // --- settings ------------------------------------------------------------------------------------------------------------------------
 
-export const DEFAULT_PRENOTIFY_SUBJECT = 'Vorabankündigung: SEPA-Lastschrift am {{due_date}}';
-export const DEFAULT_PRENOTIFY_BODY = `Hallo {{contact.first_name|}},
+export const DEFAULT_PRENOTIFY_SUBJECT = ct('Vorabankündigung: SEPA-Lastschrift am {{due_date}}');
+export const DEFAULT_PRENOTIFY_BODY = ct(`Hallo {{contact.first_name|}},
 
 am {{due_date}} ziehen wir {{total}} per SEPA-Lastschrift von deinem Konto {{iban}} ein:
 
@@ -286,7 +287,7 @@ Gläubiger-ID: {{creditor_id}}
 Bitte sorge zum Fälligkeitstag für ausreichende Deckung. Bei Fragen antworte einfach auf diese E-Mail.
 
 Viele Grüße
-{{location.name}}`;
+{{location.name}}`);
 
 export interface SepaSettings {
   creditor_id: string;

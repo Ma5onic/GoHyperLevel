@@ -5,6 +5,7 @@
  */
 
 export type OfficeKind = 'docx' | 'xlsx' | 'pptx' | 'pdf';
+import { ctDeep } from '../i18n/content.js';
 export const OFFICE_KINDS: OfficeKind[] = ['docx', 'xlsx', 'pptx', 'pdf'];
 
 export interface KindInfo {
@@ -52,7 +53,7 @@ export const LIMITS = {
   listMax: 200,
 };
 
-const DEFAULT_NAMES: Record<OfficeKind, string> = { docx: 'Neues Dokument', xlsx: 'Neue Tabelle', pptx: 'Neue Präsentation', pdf: 'Neues PDF' };
+const DEFAULT_NAMES: Record<OfficeKind, string> = ctDeep({ docx: 'Neues Dokument', xlsx: 'Neue Tabelle', pptx: 'Neue Präsentation', pdf: 'Neues PDF' });
 
 /** A file name as people give it: trimmed, no path or control characters, and ending in the kind's extension. */
 export function cleanName(raw: unknown, kind: OfficeKind): string {

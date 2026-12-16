@@ -26,6 +26,7 @@ import {
 import type { Tool } from './mcp.js';
 import { sealSettings } from '../core/secrets.js';
 import { paidRevenueSql } from '../services/invoice-model.js';
+import { ctDeep } from '../i18n/content.js';
 
 /**
  * Marketing attribution: where leads and customers come from.
@@ -47,13 +48,13 @@ export interface AttributionSettings {
   banner_text: string;
 }
 
-const DEFAULTS: AttributionSettings = {
+const DEFAULTS: AttributionSettings = ctDeep({
   enabled: true,
   cookie: 'consent',
   cookie_days: 90,
   banner: false,
   banner_text: 'Wir merken uns mit einem eigenen Cookie (kein Fremd-Tracking), über welche Werbung oder Seite du zu uns gefunden hast.',
-};
+});
 const REPEAT_MS = 30 * 60_000;
 const GROUPS = ['source', 'source_medium', 'campaign', 'funnel'] as const;
 type Group = (typeof GROUPS)[number];

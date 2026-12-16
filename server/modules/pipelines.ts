@@ -7,6 +7,7 @@ import { upsertContact } from '../services/contacts.js';
 import { assertContactUpsertAllowed, defaultOwner, maskContactFields, maskRow, resolve, scopeClause } from '../services/record-access.js';
 import { cleanLostReasons, createOpportunity, getPipeline, lostReasonsOf, updateOpportunity } from '../services/opportunities.js';
 import { DEAL_FROM, dealListSql, deniedDealFields } from '../services/deal-query.js';
+import { ctDeep } from '../i18n/content.js';
 
 const asHttp = <T>(fn: () => T): T => {
   try {
@@ -83,7 +84,7 @@ export const pipelinesModule: Module = {
       ).map((p) => ({ ...p, lost_reason_options: lostReasonsOf(p) }));
     });
     router.post('/api/pipelines', 'location', (ctx) => {
-      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body.name, 'Name', { required: true, max: 100 }), stages: cleanStages(ctx.body.stages ?? ['Neu', 'In Arbeit', 'Gewonnen']), lost_reasons: asHttp(() => cleanLostReasons(ctx.body.lost_reasons)), created_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body.name, 'Name', { required: true, max: 100 }), stages: cleanStages(ctx.body.stages ?? ctDeep(['Neu', 'In Arbeit', 'Gewonnen'])), lost_reasons: asHttp(() => cleanLostReasons(ctx.body.lost_reasons)), created_at: now() };
       db.insert('pipelines', row);
       return row;
     });

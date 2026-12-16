@@ -12,6 +12,7 @@ import { HM, MAX_QUANTITY, MAX_UNITS, UNITS, rangeText, validYmd, type Unit } fr
 import { rentalBookingPage, rentalManagePage, rentalPaidPage } from '../services/rentals-page.js';
 import { DEFAULT_SETTINGS, type CalendarRow } from './calendars.js';
 import type { Tool } from './mcp.js';
+import { ctDeep } from '../i18n/content.js';
 
 /**
  * Vermietung (HighLevel "Rentals", docs/booking.md#rentals): bookable items with a quantity (3 e-bikes, 2 holiday flats) booked by
@@ -129,13 +130,13 @@ function throttled(ip: string, max = 15, windowMs = 10 * 60_000): boolean {
 }
 
 /** Confirmation and reminder texts of a new item (editable in the calendar's settings). */
-const RENTAL_SETTINGS = {
+const RENTAL_SETTINGS = ctDeep({
   confirmation_subject: 'Buchung bestätigt: {{calendar.name}}',
   confirmation_body:
     'Hallo {{contact.first_name|du}},\n\ndeine Buchung „{{calendar.name}}“ ist bestätigt:\n{{appointment.rental_text}}\nAbholung / Anreise: {{appointment.start_text}}\n{{appointment.rental_price}}\n{{calendar.meeting_location}}\n\nBuchung ansehen oder absagen: {{appointment.manage_url}}\n\nBis bald!\n{{location.name}}',
   reminder_subject: 'Erinnerung: {{calendar.name}} ab {{appointment.start_text}}',
   reminder_body: 'Hallo {{contact.first_name|du}},\n\nkurze Erinnerung an deine Buchung „{{calendar.name}}“:\n{{appointment.rental_text}}\nAbholung / Anreise: {{appointment.start_text}}\n{{calendar.meeting_location}}\n\nBuchung ansehen oder absagen: {{appointment.manage_url}}',
-};
+});
 
 export const rentalsModule: Module = {
   name: 'rentals',

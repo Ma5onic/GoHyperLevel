@@ -50,7 +50,8 @@
     "landing:assets": "node scripts/landing-assets.mjs",
     "ios:shots": "node scripts/ios-shots.mjs",
     "rotate-secret": "node --no-warnings --import tsx server/cli/rotate-secret.ts",
-    "backup:restore": "node --no-warnings --import tsx server/cli/backup-restore.ts"
+    "backup:restore": "node --no-warnings --import tsx server/cli/backup-restore.ts",
+    "content-lang": "node --no-warnings --import tsx server/cli/content-lang.ts"
   },
   "dependencies": {
     "@twilio/voice-sdk": "^2.19.0",

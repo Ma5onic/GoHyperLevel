@@ -96,7 +96,7 @@ export default {
   'Alle Bereiche anzeigen ({n} ausgeblendet)': 'Show all areas ({n} hidden)',
   'Alle Bereiche anzeigen ({n})': 'Show all areas ({n})',
   Darstellung: 'Appearance',
-  'Darstellung anpassen': 'Customise appearance',
+  'Darstellung anpassen': 'Customize appearance',
   // project switcher, command palette
   Idee: 'Idea',
   'In Entwicklung': 'In development',

@@ -1,4 +1,8 @@
 import { rmSync } from 'node:fs';
+import { ACTIVITY_EN } from '../i18n/activity-en.js';
+import { contentLang } from '../i18n/content.js';
+import { CONTENT_EN } from '../i18n/content-en.js';
+import { makeTranslator } from '../i18n/translate.js';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { id, normalizeEmail, normalizePhone, now, uniq } from '../core/util.js';
@@ -71,8 +75,12 @@ export function contactVars(c: Contact | undefined) {
   return { ...c, name: contactName(c), full_name: contactName(c) };
 }
 
+/** A timeline summary (written in German) in the content language (PGHL_LANGUAGE). */
+const activityText = (summary: string) => (contentLang() === 'de' ? summary : (toActivityEn ??= makeTranslator({ ...CONTENT_EN, ...ACTIVITY_EN }))(summary));
+let toActivityEn: ((de: string) => string) | undefined;
+
 export function logActivity(app: App, locationId: string, contactId: string | null, type: string, summary: string, data: Record<string, any> = {}) {
-  app.db.insert('activities', { id: id(), location_id: locationId, contact_id: contactId, type, summary, data, created_at: now() });
+  app.db.insert('activities', { id: id(), location_id: locationId, contact_id: contactId, type, summary: activityText(summary), data, created_at: now() });
   if (contactId) app.db.run('UPDATE contacts SET last_activity_at = ? WHERE id = ?', now(), contactId);
 }
 

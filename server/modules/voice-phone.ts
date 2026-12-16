@@ -4,7 +4,7 @@ import { now } from '../core/util.js';
 import { SUMMARY_SCHEMA, parseSummary } from '../services/ai-context.js';
 import { logActivity } from '../services/contacts.js';
 import { ACCOUNT_SID, RECORDING_SID, twiml, xml } from '../services/twilio.js';
-import { fillerTwiml } from '../services/voice-ai.js';
+import { fillerTwiml, spoken } from '../services/voice-ai.js';
 import { bumpUsage, liveTts, loadVoiceSettings, openLiveStt, phonePlan, synthesize, transcribe, voiceConnection } from '../services/voice-engine.js';
 import { FILLER, PhoneSession, type PhoneCall, type StartInfo } from '../services/voice-phone.js';
 import { AudioStore, PhraseCache, playNoun, prependTo, recordTurnNoun, streamToken, streamTwiml, turnTwiml, verifyStreamToken, wsUrl } from '../services/voice-twiml.js';
@@ -279,7 +279,7 @@ export const voicePhoneModule: Module = {
       const done = await race(started.job, voiceTiming.replyMs);
       if (done !== TIMEOUT) return renderTurn(loc, sid, done);
       turnJobs.set(sid, { promise: started.job, n: 1, at: Date.now() });
-      return fillerTwiml('Einen Moment bitte.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=1`);
+      return fillerTwiml(spoken('Einen Moment bitte.', info.voice), info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=1`);
     });
 
     /** The agent was slow: Twilio asks again after the filler line. */
@@ -300,7 +300,7 @@ export const voicePhoneModule: Module = {
         turnJobs.delete(sid);
         return b.degrade(loc.id, sid, '', 'Der Agent hat zu lange gebraucht')?.twiml ?? HANGUP;
       }
-      return fillerTwiml('Ich bin gleich so weit.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=${n + 1}`);
+      return fillerTwiml(spoken('Ich bin gleich so weit.', info.voice), info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=${n + 1}`);
     });
 
     /** The answers Twilio plays: short-lived, unguessable, never listed. */

@@ -8,6 +8,7 @@ import { actorOf, isBot, teamUsers, userById, type Actor, type TeamUser } from '
 import type { Fts } from './collab-fts.js';
 import { extractRefs, isCardKind, markdownToText, renderChat, type CardKind } from './wiki-markdown.js';
 import type { ChatHub, ChatSub } from './teamchat-hub.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * Data rules of the Team-Chat: channels (public/private per sub-account or agency-wide), direct and group
@@ -222,7 +223,7 @@ export function directChannel(app: App, ctx: Ctx, userIds: string[]): ChannelRow
 export function ensureDefaultChannel(app: App, ctx: Ctx) {
   if (isBot(ctx) || !ctx.user || ctx.scope === 'read') return;
   if (app.db.get(`SELECT 1 AS x FROM teamchat_channels WHERE location_id = ? AND kind IN ('public', 'private')`, ctx.locationId)) return;
-  const ch: ChannelRow = { id: id(), location_id: ctx.locationId, kind: 'public', name: 'allgemein', topic: 'Alles fürs Team', dm_key: null, created_by: null, created_by_name: 'HyperLevel', slack_mirror: 0, archived_at: null, last_message_at: null, created_at: now(), updated_at: now() };
+  const ch: ChannelRow = { id: id(), location_id: ctx.locationId, kind: 'public', name: ct('allgemein'), topic: ct('Alles fürs Team'), dm_key: null, created_by: null, created_by_name: 'HyperLevel', slack_mirror: 0, archived_at: null, last_message_at: null, created_at: now(), updated_at: now() };
   app.db.insert('teamchat_channels', ch);
   addMember(app, ch.id, ctx.user.id);
 }
@@ -230,7 +231,7 @@ export function ensureDefaultChannel(app: App, ctx: Ctx) {
 /** What a channel is called to a person: its name, or the other people of a direct message. */
 export function channelLabel(app: App, ch: ChannelRow, viewerId: string | null): string {
   if (ch.kind === 'public' || ch.kind === 'private') return `#${ch.name}`;
-  return app.db.all<{ name: string }>('SELECT u.name FROM teamchat_members m JOIN users u ON u.id = m.user_id WHERE m.channel_id = ? AND m.user_id != ? ORDER BY u.name', ch.id, viewerId ?? '').map((u) => u.name).join(', ') || 'Direktnachricht';
+  return app.db.all<{ name: string }>('SELECT u.name FROM teamchat_members m JOIN users u ON u.id = m.user_id WHERE m.channel_id = ? AND m.user_id != ? ORDER BY u.name', ch.id, viewerId ?? '').map((u) => u.name).join(', ') || ct('Direktnachricht');
 }
 
 // --- counters --------------------------------------------------------------------------------------------------

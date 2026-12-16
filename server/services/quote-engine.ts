@@ -14,6 +14,7 @@ import { notifyTeam, sendToContact } from './messaging.js';
 import { OPEN_STATUSES, QUOTE_STATUS_LABEL, DEFAULT_VALID_DAYS, cleanQuoteDoc, isExpired, optionTotals, quoteContractText, quoteDocItems, quoteTotals, resolveSelection, selectedItems, validUntilFrom, type QuoteDoc, type QuoteStatus, type Selection } from './quote-model.js';
 import { getOpportunity, updateOpportunity } from './opportunities.js';
 import { LineError, NO_DEPOSIT, cleanDeposit, depositLines, type DepositSpec, type SalesTotals } from './sales-lines.js';
+import { ct, ctf } from '../i18n/content.js';
 
 /**
  * Quotes at work: building one from a deal, sending it, the customer opening, choosing and signing it on its own page, what follows
@@ -322,8 +323,8 @@ async function sendQuoteNow(app: App, loc: string, q0: QuoteRow, o: SendOpts): P
     const m = await sendToContact(app, loc, {
       contactId: contact.id,
       channel,
-      subject: render(String(o.subject ?? '').trim() || 'Ihr Angebot {{quote.number}} von {{location.name}}', vars),
-      body: render(String(o.body ?? '').trim() || 'Hallo {{contact.first_name|}},\n\nvielen Dank für Ihr Interesse. Hier ist unser Angebot „{{quote.title}}“ – Sie können es online ansehen, eine Variante wählen und direkt annehmen:\n{{quote.url}}\n\nGültig bis {{quote.valid_until}}.\n\nViele Grüße\n{{location.name}}', vars),
+      subject: render(String(o.subject ?? '').trim() || ct('Ihr Angebot {{quote.number}} von {{location.name}}'), vars),
+      body: render(String(o.body ?? '').trim() || ct('Hallo {{contact.first_name|}},\n\nvielen Dank für Ihr Interesse. Hier ist unser Angebot „{{quote.title}}“ – Sie können es online ansehen, eine Variante wählen und direkt annehmen:\n{{quote.url}}\n\nGültig bis {{quote.valid_until}}.\n\nViele Grüße\n{{location.name}}'), vars),
       userId: o.userId,
       source: 'Angebot',
       ignoreDnd: true,
@@ -508,7 +509,7 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
   void notifyTeam(app, loc, `Angebot angenommen: ${q.number}`, `${name} hat „${q.title}“ angenommen und unterschrieben (${centsToMoney(totals.total_cents, q.currency)}).${problem ? `\n\nAchtung: ${problem}` : ''}\n\n${quoteUrl(app, q)}`);
   // A short confirmation with the signed copy; the invoice mail (if any) came separately.
   if (contact?.email && !result?.sent) {
-    void sendToContact(app, loc, { contactId: contact.id, channel: 'email', subject: `Danke – Ihr Angebot ${q.number} ist angenommen`, body: `Hallo ${contact.first_name || ''},\n\nvielen Dank für Ihren Auftrag. Ihre unterschriebene Kopie finden Sie hier:\n${done.contract.url}\n\nViele Grüße\n${location.name}`, source: 'Angebot', ignoreDnd: true });
+    void sendToContact(app, loc, { contactId: contact.id, channel: 'email', subject: ctf('Danke – Ihr Angebot {number} ist angenommen', { number: q.number }), body: ctf('Hallo {name},\n\nvielen Dank für Ihren Auftrag. Ihre unterschriebene Kopie finden Sie hier:\n{url}\n\nViele Grüße\n{location}', { name: contact.first_name || '', url: done.contract.url, location: location.name }), source: 'Angebot', ignoreDnd: true });
   }
   return { quote: cur, invoice: result };
 }

@@ -22,6 +22,7 @@ import {
 } from '../services/stripe.js';
 import { openSecret, sealSecret } from './mail-sync.js';
 import { createInvoice, invoiceSettings, markInvoicePaid, sendInvoice } from './payments.js';
+import { ct, ctf } from '../i18n/content.js';
 
 /**
  * Stripe direct payments per sub-account: the sub-account's own Stripe key creates Checkout
@@ -383,8 +384,8 @@ export const stripeModule: Module = {
       if (contactId && account(locationId)?.options?.auto_send_receipt !== false) {
         const inv = parseJson(db.get('SELECT * FROM invoices WHERE id = ?', invoiceId), ['items']);
         void sendInvoice(app, locationId, inv, {
-          subject: 'Deine Rechnung {{invoice.number}} – vielen Dank für deinen Kauf',
-          body: `Hallo {{contact.first_name|}},\n\nvielen Dank für deinen Kauf von „${name}“. Die Zahlung ist eingegangen – hier ist deine Rechnung:\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}`,
+          subject: ct('Deine Rechnung {{invoice.number}} – vielen Dank für deinen Kauf'),
+          body: ctf('Hallo {{contact.first_name|}},\n\nvielen Dank für deinen Kauf von „{name}“. Die Zahlung ist eingegangen – hier ist deine Rechnung:\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}', { name }),
         }).catch((e) => console.error('[stripe] Rechnung senden', (e as Error).message));
       }
       return { handled: 'product_purchased', invoiceId, contactId };

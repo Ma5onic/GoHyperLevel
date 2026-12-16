@@ -5,6 +5,7 @@ import { isValidTz } from '../core/time.js';
 import { slugify } from '../core/util.js';
 import { DAY_KEYS, defaultHours, type BusinessHours, type SlaPolicy } from './helpdesk-sla.js';
 import { cleanHealthConfig, defaultHealthConfig, type HealthConfig } from './health-score.js';
+import { ctDeep } from '../i18n/content.js';
 
 /**
  * Pure building blocks of the helpdesk (Service): priorities, sources, ticket pipelines, settings,
@@ -91,7 +92,8 @@ export interface HelpdeskSettings {
 const policy = (first: number, resolution: number): SlaPolicy => ({ first_response_min: first, resolution_min: resolution, business_hours: true });
 
 export function defaultHelpdeskSettings(): HelpdeskSettings {
-  return {
+  // texts in the content language (PGHL_LANGUAGE)
+  return ctDeep({
     categories: ['Allgemein', 'Technik', 'Rechnung', 'Reklamation'],
     business_hours: defaultHours(),
     holidays: [],
@@ -121,7 +123,7 @@ export function defaultHelpdeskSettings(): HelpdeskSettings {
     portal: { enabled: true, any_contact: false },
     help_center: { enabled: false, slug: '', title: '', intro: 'Wie können wir helfen?', color: '', domain: '', seo_title: '', seo_description: '', contact_text: '' },
     health: defaultHealthConfig(),
-  };
+  });
 }
 
 /** Stored settings over the defaults (nested objects merged, unknown keys dropped). */

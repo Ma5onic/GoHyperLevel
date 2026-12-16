@@ -8,6 +8,7 @@ import { callRoute } from '../services/route-call.js';
 import { dataLang, localizeData } from '../i18n/data.js';
 import { SITE_TEMPLATE_TEXTS } from '../i18n/data/templates-sites.js';
 import type { Tool } from './mcp.js';
+import { ctTpl, templateLang } from '../i18n/templates.js';
 
 /** What the gallery shows of a template (categories, names, descriptions, search tags, page names) in the web app's language. */
 const SHOWN = ['categories', 'category', 'name', 'description', 'tags'];
@@ -42,10 +43,11 @@ export const siteTemplatesModule: Module = {
 
     /** The template as a visitor would see it (no site is created): with example content, mock form and calendar. */
     router.get('/api/site-templates/:id/preview', 'location', (ctx) => {
-      const t = tplOr404(ctx.params.id);
+      const lang = templateLang(ctx.req);
+      const t = ctTpl(tplOr404(ctx.params.id), lang);
       const slug = String(ctx.query.get('page') || t.pages[0].slug);
       const page = t.pages.find((p) => p.slug === slug) ?? t.pages[0];
-      const w: Wiring = { firma: 'Ihr Unternehmen', form_id: '', calendar_slug: '', product_id: '', collections: new Map((t.collections ?? []).map((c) => [c.preset, `preset:${c.preset}`])), pages: new Map(t.pages.map((p) => [p.slug, p.slug])), now: new Date() };
+      const w: Wiring = { firma: ctTpl('Ihr Unternehmen', lang), form_id: '', calendar_slug: '', product_id: '', collections: new Map((t.collections ?? []).map((c) => [c.preset, `preset:${c.preset}`])), pages: new Map(t.pages.map((p) => [p.slug, p.slug])), now: new Date() };
       const funnel = { id: '', location_id: ctx.locationId, slug: 'vorschau', domain: null, kind: t.kind, name: t.name, settings: settingsOf(t, w) };
       const pages = t.pages.map((p, i) => ({ id: p.slug, name: p.name, slug: p.slug, position: i, seo: p.seo ?? {}, layout: p.layout ?? {} }));
       const full = renderPage(app, funnel, { id: page.slug, name: page.name, slug: page.slug, seo: page.seo ? wireSeo(page.seo, w.firma) : {}, layout: page.layout ?? {}, blocks: cleanBlocks(wireBlocks(page.blocks as any, w)) }, page.slug === t.pages[0].slug, { preview: true, pages });
@@ -67,7 +69,9 @@ export const siteTemplatesModule: Module = {
     /** Creates a site from a template. Everything the template needs from the account is created or taken from the request. */
     router.post('/api/site-templates/:id/apply', 'location', async (ctx) => {
       writable(ctx);
-      const t = tplOr404(ctx.params.id);
+      // the template's texts in the language of whoever applies it (web app language, else PGHL_LANGUAGE)
+      const lang = templateLang(ctx.req);
+      const t = ctTpl(tplOr404(ctx.params.id), lang);
       const b = ctx.body ?? {};
       const firma = str(b.name, 'Name', { max: 120 }) || (app.location(ctx.locationId)?.name ?? t.name);
       const fid = id();
@@ -101,7 +105,7 @@ export const siteTemplatesModule: Module = {
       try {
         if (t.needs.includes('form') && !wiring.form_id) {
           try {
-            const spec = formSpec(t.form, firma);
+            const spec = ctTpl(formSpec(t.form, firma), lang);
             const form = await callRoute(app, ctx, 'POST', '/api/forms', { name: spec.name, fields: spec.fields, settings: { ...spec.settings, tags: [`vorlage:${t.id}`] } });
             wiring.form_id = form.id;
             createdForm = true;

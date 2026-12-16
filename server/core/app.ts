@@ -27,6 +27,7 @@ import { errorText } from '../i18n/errors-en.js';
 import { errorTextEs } from '../i18n/errors-es.js';
 import { dataText, type DataLang } from '../i18n/data.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
+import { contentLang } from '../i18n/content.js';
 
 export interface Config {
   port: number;
@@ -277,8 +278,10 @@ export function createApp(config: Config, modules: Module[]) {
 const bodylessMethod = (m: string) => m === 'GET' || m === 'HEAD' || m === 'OPTIONS';
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  // Error texts in the web app's language (header x-pghl-lang: server/i18n/errors-en.ts, errors-es.ts). Other clients keep German.
-  const lang = String((res.req as IncomingMessage | undefined)?.headers['x-pghl-lang'] ?? '');
+  // Error texts in the web app's language (header x-pghl-lang: server/i18n/errors-en.ts, errors-es.ts). Other clients keep German,
+  // except the public pages' own calls (/api/public/…: booking, forms …), which follow the content language (PGHL_LANGUAGE).
+  const req = res.req as IncomingMessage | undefined;
+  const lang = String(req?.headers['x-pghl-lang'] ?? (req?.url?.startsWith('/api/public/') && contentLang() !== 'de' ? contentLang() : ''));
   const translate = lang === 'en' ? errorText : lang === 'es' ? errorTextEs : undefined;
   if (translate && body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string') {
     body = { ...(body as object), error: translate((body as { error: string }).error) };

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { hmInTz, weekdayKey, ymdInTz, type DayKey } from '../core/time.js';
+import { contentLang } from '../i18n/content.js';
 
 /**
  * Twilio Voice helpers without the Twilio SDK: webhook signatures, TwiML and business hours.
@@ -82,8 +83,9 @@ export const attrs = (a: Record<string, string | number | boolean | undefined>) 
     .map(([k, v]) => ` ${k}="${xml(v)}"`)
     .join('');
 
-export const VOICE = { voice: 'Polly.Vicki', language: 'de-DE' };
-export const say = (text: string) => (text.trim() ? `<Say${attrs(VOICE)}>${xml(text.trim())}</Say>` : '');
+/** The voice of spoken prompts (voicemail, IVR, recording notice): it follows the content language (PGHL_LANGUAGE). */
+export const voiceFor = (lang = contentLang()) => (lang === 'de' ? { voice: 'Polly.Vicki', language: 'de-DE' } : lang === 'es' ? { voice: 'Polly.Lucia', language: 'es-ES' } : { voice: 'Polly.Joanna', language: 'en-US' });
+export const say = (text: string) => (text.trim() ? `<Say${attrs(voiceFor())}>${xml(text.trim())}</Say>` : '');
 export const twiml = (inner: string) => `<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`;
 export const hangup = (text = '') => twiml(`${say(text)}<Hangup/>`);
 

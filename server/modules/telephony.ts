@@ -29,6 +29,7 @@ import {
 } from '../services/twilio.js';
 import { openSecret, sealSecret } from './mail-sync.js';
 import type { Tool } from './mcp.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * Telephony over Twilio Voice: click-to-call (your phone rings first, then the contact is bridged),
@@ -38,7 +39,7 @@ import type { Tool } from './mcp.js';
  */
 
 export const DEFAULT_GREETING =
-  'Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.';
+  ct('Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.');
 
 export interface TelephonySettings {
   account_sid: string;
@@ -84,7 +85,7 @@ const DEFAULTS: TelephonySettings = {
   retention_voicemail_days: 0,
 };
 
-export const DEFAULT_RECORD_NOTICE = 'Dieses Gespräch wird zur Qualitätssicherung aufgezeichnet. Wenn Sie damit nicht einverstanden sind, beenden Sie bitte jetzt das Gespräch.';
+export const DEFAULT_RECORD_NOTICE = ct('Dieses Gespräch wird zur Qualitätssicherung aufgezeichnet. Wenn Sie damit nicht einverstanden sind, beenden Sie bitte jetzt das Gespräch.');
 /** What is said before a recorded call is connected. */
 export const recordNotice = (s: Pick<TelephonySettings, 'record_announce_text'>) => s.record_announce_text.trim() || DEFAULT_RECORD_NOTICE;
 

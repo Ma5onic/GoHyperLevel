@@ -9,6 +9,7 @@ import { addTags, contactVars, getContact, logActivity, upsertContact } from '..
 import { notifyTeam, sendToContact } from '../services/messaging.js';
 import { createOpportunity } from '../services/opportunities.js';
 import { limitBlocks, normalizeBookingSettings, todayOf, windowsFor } from '../services/booking-rules.js';
+import { ctDeep } from '../i18n/content.js';
 
 export type Availability = Partial<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', [string, string][]>>;
 
@@ -38,7 +39,7 @@ const DEFAULT_AVAILABILITY: Availability = {
   fri: [['09:00', '15:00']],
 };
 
-export const DEFAULT_SETTINGS = {
+export const DEFAULT_SETTINGS = ctDeep({
   confirmation_email: true,
   confirmation_subject: 'Termin bestätigt: {{calendar.name}}',
   confirmation_body:
@@ -54,7 +55,7 @@ export const DEFAULT_SETTINGS = {
   redirect_url: '',
   ask_phone: true,
   ask_notes: true,
-};
+});
 
 /** Free start times on a day (YYYY-MM-DD in the calendar's zone), as ISO instants. Pure, for tests. */
 export function computeSlots(

@@ -38,7 +38,7 @@ export default {
   'Verlauf': 'History',
   'Board-Einstellungen': 'Board settings',
   'Einstellungen': 'Settings',
-  'Anpassen': 'Customise',
+  'Anpassen': 'Customize',
   '(KI)': '(AI)',
   'hat das Board geändert: {summary}': 'changed the board: {summary}',
   'Widget hinzufügen': 'Add widget',

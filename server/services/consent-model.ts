@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { safeEqual } from '../core/util.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * Consent ledger – the pure part (no database, no HTTP): channels, purposes, how the status of a contact is derived from its
@@ -300,8 +301,8 @@ export interface ConsentSettings {
   policy_changed_at?: string;
 }
 
-export const DEFAULT_DOI_SUBJECT = 'Bitte bestätige deine Anmeldung bei {{location.name}}';
-export const DEFAULT_DOI_BODY = `Hallo {{contact.first_name|}},
+export const DEFAULT_DOI_SUBJECT = ct('Bitte bestätige deine Anmeldung bei {{location.name}}');
+export const DEFAULT_DOI_BODY = ct(`Hallo {{contact.first_name|}},
 
 bitte bestätige mit einem Klick, dass {{location.name}} dir {{purpose_text}} per E-Mail schicken darf:
 
@@ -309,7 +310,7 @@ bitte bestätige mit einem Klick, dass {{location.name}} dir {{purpose_text}} pe
 
 Der Link gilt bis {{expires}}. Wenn du dich nicht angemeldet hast, ignoriere diese E-Mail einfach – dann passiert nichts und du bekommst keine weitere Nachricht von uns.
 
-Das hast du angefragt: „{{consent_text}}“`;
+Das hast du angefragt: „{{consent_text}}“`);
 
 export const DEFAULT_CONSENT: ConsentSettings = {
   policy: 'legacy',

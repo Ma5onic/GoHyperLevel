@@ -5,6 +5,7 @@ import { getContact } from '../services/contacts.js';
 import { getOrCreateConversation } from '../services/messaging.js';
 import { WINDOW_MS } from '../services/meta.js';
 import type { Tool } from './mcp.js';
+import { ct } from '../i18n/content.js';
 
 /**
  * SMS and WhatsApp reply drafts (docs/team-inbox.md#sms-and-whatsapp-drafts): the in-app agent and MCP store a draft reply in a
@@ -19,7 +20,7 @@ export const DRAFT_CHANNELS = ['sms', 'whatsapp'] as const;
 export type DraftChannel = (typeof DRAFT_CHANNELS)[number];
 /** Longest text a draft may hold: a long SMS (10 parts) and WhatsApp's free-text limit. */
 export const DRAFT_LIMITS: Record<DraftChannel, number> = { sms: 1600, whatsapp: 4096 };
-const DEFAULT_SOURCE = 'KI-Agent';
+const DEFAULT_SOURCE = ct('KI-Agent');
 
 export const MSG_DRAFT_TOOLS: Tool[] = [
   {

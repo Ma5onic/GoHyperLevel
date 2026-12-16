@@ -31,7 +31,7 @@ export default {
   'Die Felder wurden aus den Firmendaten des Sub-Accounts vorbelegt.': 'The fields were pre-filled from the sub-account’s company details.',
   'Rechtsform': 'Legal form',
   'Firma / Name': 'Company / name',
-  'Vertretungsberechtigt (Geschäftsführung / Vorstand)': 'Authorised representative (management / board)',
+  'Vertretungsberechtigt (Geschäftsführung / Vorstand)': 'Authorized representative (management / board)',
   'Inhaber/in': 'Owner',
   'Straße und Hausnummer': 'Street and number',
   'PLZ': 'Postcode',

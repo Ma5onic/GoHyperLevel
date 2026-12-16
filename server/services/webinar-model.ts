@@ -3,6 +3,7 @@ import { bad } from '../core/http.js';
 import { id as newId, safeEqual, slugify } from '../core/util.js';
 import { DEFAULT_SCHEDULE, ScheduleError, cleanSchedule, type Schedule } from './webinar-schedule.js';
 import { NO_VIDEO, VideoError, cleanVideo, type VideoSource } from './webinar-video.js';
+import { ct, ctDeep } from '../i18n/content.js';
 
 /**
  * The webinar object: what is stored, its defaults and the validation of everything the editor, the API and the MCP tools
@@ -98,13 +99,13 @@ export interface WebinarInput {
 
 // --- defaults -------------------------------------------------------------------------------------
 
-export const DEFAULT_LABEL = 'Automatisiertes Webinar';
-export const DEFAULT_REPLAY_LABEL = 'Aufzeichnung';
+export const DEFAULT_LABEL = ct('Automatisiertes Webinar');
+export const DEFAULT_REPLAY_LABEL = ct('Aufzeichnung');
 /** Fixed text on every scripted chat message – not editable. */
-export const SCRIPTED_LABEL = 'Automatische Nachricht';
+export const SCRIPTED_LABEL = ct('Automatische Nachricht');
 
-export const DEFAULT_CONFIRMATION_SUBJECT = 'Du bist angemeldet: {{webinar.title}}';
-export const DEFAULT_CONFIRMATION_BODY = `Hallo {{contact.first_name|du}},
+export const DEFAULT_CONFIRMATION_SUBJECT = ct('Du bist angemeldet: {{webinar.title}}');
+export const DEFAULT_CONFIRMATION_BODY = ct(`Hallo {{contact.first_name|du}},
 
 du bist für das Webinar „{{webinar.title}}“ angemeldet.
 
@@ -121,7 +122,7 @@ Falls du nicht kannst, sag den Termin hier ab:
 
 Das ist ein automatisiertes Webinar: Das Video wird zum Termin abgespielt. Fragen, die du im Raum stellst, beantwortet dir unser Team anschließend per E-Mail.
 
-{{location.name}}`;
+{{location.name}}`);
 
 const REMINDER_BODY = (when: string) => `Hallo {{contact.first_name|du}},
 
@@ -132,17 +133,17 @@ Hier geht es zum Webinar-Raum:
 
 {{location.name}}`;
 
-export const DEFAULT_REMINDERS: ReminderDef[] = [
+export const DEFAULT_REMINDERS: ReminderDef[] = ctDeep([
   { key: '24h', offset_min: 1440, email: true, sms: false, subject: 'Morgen: {{webinar.title}}', body: REMINDER_BODY('Morgen'), sms_text: '{{webinar.title}} startet morgen, {{session.start_text}}. Raum: {{join_url}}' },
   { key: '1h', offset_min: 60, email: true, sms: false, subject: 'In einer Stunde: {{webinar.title}}', body: REMINDER_BODY('In einer Stunde'), sms_text: '{{webinar.title}} startet in einer Stunde. Raum: {{join_url}}' },
   { key: '15m', offset_min: 15, email: true, sms: false, subject: 'In 15 Minuten: {{webinar.title}}', body: REMINDER_BODY('In 15 Minuten'), sms_text: '{{webinar.title}} startet in 15 Minuten. Raum: {{join_url}}' },
   { key: 'start', offset_min: 0, email: true, sms: false, subject: 'Es geht los: {{webinar.title}}', body: REMINDER_BODY('Jetzt'), sms_text: '{{webinar.title}} startet jetzt. Raum: {{join_url}}' },
-];
+]);
 
-export const DEFAULT_OFFER: OfferDef = { enabled: false, at_s: 0, title: '', text: '', button_text: 'Zum Angebot', target: { type: 'url', url: '' }, countdown_s: 0, show_in_replay: true };
+export const DEFAULT_OFFER: OfferDef = ctDeep({ enabled: false, at_s: 0, title: '', text: '', button_text: 'Zum Angebot', target: { type: 'url', url: '' }, countdown_s: 0, show_in_replay: true });
 
 export function defaultSettings(): WebinarSettings {
-  return {
+  return ctDeep({
     registration: {
       headline: '',
       button_text: 'Kostenlos anmelden',
@@ -171,7 +172,7 @@ export function defaultSettings(): WebinarSettings {
     reminders: { items: JSON.parse(JSON.stringify(DEFAULT_REMINDERS)), confirmation_subject: DEFAULT_CONFIRMATION_SUBJECT, confirmation_body: DEFAULT_CONFIRMATION_BODY },
     replay: { enabled: true, hours: 48 },
     tags: { attended: ['webinar-teilgenommen'], missed: ['webinar-verpasst'], cta: ['webinar-angebot-geklickt'], purchased: ['webinar-gekauft'], replay: ['webinar-replay'] },
-  };
+  });
 }
 
 // --- validation helpers ---------------------------------------------------------------------------

@@ -2,6 +2,7 @@ import { addDaysYmd, hmInTz, isValidTz, weekdayKey, ymdInTz, zonedToUtc } from '
 import { presetById } from './ai-presets.js';
 import { TRIGGER_IDS, type TriggerPriority } from './companion-triggers.js';
 import { VOICE_RE } from './voice-settings.js';
+import { contentLang } from '../i18n/content.js';
 
 /**
  * Fokus-Modus mit Companion: one person's choices per sub-account – which agent answers (the built-in HyperLevel Agent under the
@@ -204,7 +205,7 @@ export const cleanName = (v: unknown, max: number) =>
     .slice(0, max);
 
 /** "Hey Max" for "Max" – the wake phrase that follows the companion's name. */
-export const wakePhraseFor = (name: string) => `Hey ${cleanName(name, 40) || DEFAULT_NAME}`;
+export const wakePhraseFor = (name: string) => `Hey ${cleanName(name, 40) || defaultName(contentLang())}`;
 
 function cleanTimes(v: unknown): string[] {
   const list = (Array.isArray(v) ? v : []).map((x) => String(x).trim()).filter((x) => HM.test(x));

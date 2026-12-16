@@ -55,10 +55,13 @@ describe('template galleries of projects, wiki, forms and agents in English and 
     }
     const detail = (await t.api.get('/api/forms/templates/kontakt', ES)).data;
     expect(detail.name).toBe('Formulario de contacto');
-    expect(detail.fields).toEqual((await t.api.get('/api/forms/templates/kontakt')).data.fields);
-    // A form made from a template in English keeps the German name (it is the sub-account's own data).
+    // The questions follow the content translation (English for any language but German).
+    expect(detail.fields).toEqual((await t.api.get('/api/forms/templates/kontakt', EN)).data.fields);
+    expect(JSON.stringify(detail.fields)).toContain('First name');
+    expect((await t.api.get('/api/forms/templates/kontakt')).data.fields[0].label).toBe('Vorname');
+    // A form made from a template in English is created in English.
     const made = (await t.api.post('/api/forms/templates/kontakt/use', {}, EN)).data;
-    expect(made.name).toBe('Kontaktformular');
+    expect(made.name).toBe('Contact form');
   });
 
   it('agents: name, description and suggestion translated, instructions and starters stay German', async () => {
