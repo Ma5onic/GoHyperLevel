@@ -8,6 +8,8 @@ import { POLICY_NOTES, appliesTo, channelOf, cleanButtons, cleanRule, describeBu
 import { getOrCreateConversation } from '../services/messaging.js';
 import { processRun, startWorkflow } from '../services/workflow-engine.js';
 import { registerActions, registerTriggers, requireText, text as fill } from '../services/wfx-kit.js';
+import { dataLang, localizeErrors } from '../i18n/data.js';
+import { localizeTest } from '../i18n/data/channels.js';
 import type { Tool } from './mcp.js';
 
 /**
@@ -247,7 +249,14 @@ export const igCommentsModule: Module = {
       const c = contactFor(loc, ev, recipient);
       if (rule.tags.length) addTags(app, loc, c.id, rule.tags);
       if (dm === 'sent') recordOutbound(loc, c.id, ch, describeButtons(content.text, content.buttons), providerId, 'Kommentar-zu-DM');
-      logActivity(app, loc, c.id, 'igcomment.matched', `${CHANNEL_LABEL[ch]}-Kommentar „${ev.text.slice(0, 80)}“ traf ${rule.name}${dm === 'sent' ? ' – Direktnachricht gesendet' : dm === 'failed' ? ' – Direktnachricht fehlgeschlagen' : ''}`);
+      const said = ev.text.slice(0, 80);
+      logActivity(
+        app,
+        loc,
+        c.id,
+        'igcomment.matched',
+        dm === 'sent' ? `${CHANNEL_LABEL[ch]}-Kommentar „${said}“ traf ${rule.name} – Direktnachricht gesendet` : dm === 'failed' ? `${CHANNEL_LABEL[ch]}-Kommentar „${said}“ traf ${rule.name} – Direktnachricht fehlgeschlagen` : `${CHANNEL_LABEL[ch]}-Kommentar „${said}“ traf ${rule.name}`,
+      );
       const data = { contactId: c.id, ruleId: rule.id, rule: { id: rule.id, name: rule.name }, kind: ev.kind, platform: ev.platform, commentId: ev.comment_id, mediaId: ev.media_id, text: ev.text, keyword: ev.keyword, dm_sent: dm === 'sent', public_reply_sent: publicStatus === 'sent' };
       finish({ status: dm === 'failed' && publicStatus !== 'sent' ? 'failed' : 'done', dm_status: dm, public_status: publicStatus, contact_id: c.id, error: errors.join(' · ').slice(0, 500) });
       app.events.emit(loc, 'igcomment.matched', data);
@@ -399,7 +408,8 @@ export const igCommentsModule: Module = {
         const v = ctx.query.get(k);
         if (v) (where.push(`${col} = ?`), args.push(v));
       }
-      return db.all<any>(`SELECT e.*, r.name AS rule_name FROM igc_events e LEFT JOIN igc_rules r ON r.id = e.rule_id WHERE ${where.join(' AND ')} ORDER BY e.created_at DESC LIMIT ?`, ...args, clampLimit(ctx.query.get('limit'), 50, 300));
+      const events = db.all<any>(`SELECT e.*, r.name AS rule_name FROM igc_events e LEFT JOIN igc_rules r ON r.id = e.rule_id WHERE ${where.join(' AND ')} ORDER BY e.created_at DESC LIMIT ?`, ...args, clampLimit(ctx.query.get('limit'), 50, 300));
+      return localizeErrors(events, dataLang(ctx.req));
     });
     /** The account's recent posts, reels and Facebook posts – to pick one for a rule. */
     router.get('/api/ig-comments/media', 'location', async (ctx) => {
@@ -438,7 +448,7 @@ export const igCommentsModule: Module = {
       }
       if (!Object.keys(res).length) throw bad('Weder Facebook-Seite noch Instagram-Konto sind eingerichtet (Einstellungen → Kanäle)');
       auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Webhook-Abo für Kommentare gesetzt (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : 'Fehler'}`).join(', ')})`);
-      return { results: res };
+      return { results: localizeTest(res, dataLang(ctx.req)) };
     });
     const mustRule = (ctx: Ctx) => {
       const r = ruleOf(ctx.locationId, ctx.params.id);

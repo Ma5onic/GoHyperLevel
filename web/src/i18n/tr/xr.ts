@@ -90,7 +90,6 @@ export default {
   '– der Raum-Modus ist deshalb an.': '– bu yüzden uzamsal mod açık.',
   'WebXR-Sitzung:': 'WebXR oturumu:',
   'wird geprüft …': 'kontrol ediliyor …',
-  'möglich': 'mümkün',
   'nicht verfügbar – Boards und Canvas zeigen die 3D-Vorschau im Browser': 'kullanılamıyor; panolar ve Canvas 3D önizlemeyi tarayıcıda gösterir',
   '(dieser Browser kann auch kein WebGL2)': '(bu tarayıcı WebGL2\'yi de desteklemiyor)',
   'Arbeitsfläche öffnen': 'Çalışma alanını aç',

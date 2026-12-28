@@ -263,6 +263,8 @@ export default {
   'Import': 'Importación',
   // words that are the same in German and English
   Team: 'Equipo',
+  Pipeline: 'Pipeline',
+  Tickets: 'Tickets',
   'Lead-Scoring': 'Lead scoring',
   Dashboard: 'Dashboard',
   KI: 'IA',
@@ -276,4 +278,12 @@ export default {
   'von {name}': 'por {name}',
   'oder': 'o',
   'und': 'y',
+  an: 'activado',
+  bereit: 'listo',
+  verbunden: 'conectado',
+  eingerichtet: 'configurado',
+  pausiert: 'en pausa',
+  importiert: 'importado',
+  unbekannt: 'desconocido',
+  '{time} Uhr': '{time}:00',
 } satisfies Catalog;

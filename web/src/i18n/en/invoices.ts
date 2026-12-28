@@ -14,7 +14,7 @@ export default {
   angenommen: 'accepted',
   'teilweise bezahlt': 'partly paid',
   verworfen: 'discarded',
-  festgeschrieben: 'finalised',
+  festgeschrieben: 'finalized',
   'Stripe verbunden': 'Stripe connected',
   'Stripe verbunden (Test)': 'Stripe connected (test)',
   'Online-Zahlung einrichten': 'Set up online payment',
@@ -55,7 +55,7 @@ export default {
   überfällig: 'overdue',
   Abo: 'Subscription',
   'Noch keine Gutschriften. Eine Gutschrift oder Stornorechnung entsteht aus einer festgeschriebenen Rechnung (Buttons „Gutschrift“ und „Stornieren“).':
-    'No credit notes yet. A credit note or cancellation invoice is created from a finalised invoice (buttons “Credit note” and “Cancel invoice”).',
+    'No credit notes yet. A credit note or cancellation invoice is created from a finalized invoice (buttons “Credit note” and “Cancel invoice”).',
   'Noch keine Rechnungen.': 'No invoices yet.',
   'Noch keine Angebote.': 'No quotes yet.',
   // editor
@@ -109,7 +109,7 @@ export default {
   'Angebot {number} in Rechnung umwandeln': 'Convert quote {number} to an invoice',
   'Rechnung anlegen': 'Create invoice',
   'Positionen, Kunde und Steuerbehandlung werden aus dem Angebot übernommen; die Rechnung verweist auf das Angebot. Du kannst sie noch bearbeiten, bevor du sie festschreibst. Ein Angebot lässt sich mehrfach umwandeln (z. B. Abschlag und Schluss).':
-    'Items, customer and tax treatment are taken from the quote; the invoice refers to the quote. You can still edit it before you finalise it. A quote can be converted several times (e.g. partial and final invoice).',
+    'Items, customer and tax treatment are taken from the quote; the invoice refers to the quote. You can still edit it before you finalize it. A quote can be converted several times (e.g. partial and final invoice).',
   'Art der Rechnung': 'Type of invoice',
   'Schlussrechnung (zieht Abschläge ab)': 'Final invoice (deducts partial invoices)',
   // subscriptions
@@ -146,4 +146,5 @@ export default {
   'Preis netto (€)': 'Net price (€)',
   'USt % (leer = Standard)': 'VAT % (empty = standard)',
   'Zahlungslink (Stripe/PayPal, optional)': 'Payment link (Stripe/PayPal, optional)',
+  'Gutschrift / Rechnungskorrektur': 'Credit note / invoice correction',
 } satisfies Catalog;

@@ -310,8 +310,8 @@ const TEXTS: [string, string, string][] = [
   // --- Lexware Office / sevDesk live sync (modules/books-sync.ts) ---------------------------------------------------------
   ['Lexware Office (Live-Sync)', 'Lexware Office (live sync)', 'Lexware Office (sincronización en vivo)'],
   ['sevDesk (Live-Sync)', 'sevDesk (live sync)', 'sevDesk (sincronización en vivo)'],
-  ['Festgeschriebene Rechnungen und Gutschriften automatisch übertragen (Kontakt, Positionen, Steuersätze, PDF), Zahlungseingänge zurückholen.', 'Transfer finalised invoices and credit notes automatically (contact, line items, tax rates, PDF), fetch incoming payments back.', 'Transfiere automáticamente las facturas y notas de crédito finalizadas (contacto, líneas, tipos de impuesto, PDF) y recupera los pagos recibidos.'],
-  ['Festgeschriebene Rechnungen und Gutschriften automatisch übertragen (Kontakt, Positionen, Steuersätze), Zahlungseingänge zurückholen.', 'Transfer finalised invoices and credit notes automatically (contact, line items, tax rates), fetch incoming payments back.', 'Transfiere automáticamente las facturas y notas de crédito finalizadas (contacto, líneas, tipos de impuesto) y recupera los pagos recibidos.'],
+  ['Festgeschriebene Rechnungen und Gutschriften automatisch übertragen (Kontakt, Positionen, Steuersätze, PDF), Zahlungseingänge zurückholen.', 'Transfer finalized invoices and credit notes automatically (contact, line items, tax rates, PDF), fetch incoming payments back.', 'Transfiere automáticamente las facturas y notas de crédito finalizadas (contacto, líneas, tipos de impuesto, PDF) y recupera los pagos recibidos.'],
+  ['Festgeschriebene Rechnungen und Gutschriften automatisch übertragen (Kontakt, Positionen, Steuersätze), Zahlungseingänge zurückholen.', 'Transfer finalized invoices and credit notes automatically (contact, line items, tax rates), fetch incoming payments back.', 'Transfiere automáticamente las facturas y notas de crédito finalizadas (contacto, líneas, tipos de impuesto) y recupera los pagos recibidos.'],
   ['API-Schlüssel (Lexware Office Public API) unter Apps → Buchhaltung.', 'API key (Lexware Office Public API) under Apps → Accounting.', 'Clave de API (Lexware Office Public API) en Apps → Contabilidad.'],
   ['API-Token (sevDesk) unter Apps → Buchhaltung.', 'API token (sevDesk) under Apps → Accounting.', 'Token de API (sevDesk) en Apps → Contabilidad.'],
   ['Nicht verbunden', 'Not connected', 'No conectado'],
@@ -496,6 +496,12 @@ const TEXTS: [string, string, string][] = [
   ['Server-to-Server-Apps haben keinen eigenen Nutzer – der Gastgeber muss angegeben werden.', 'Server-to-Server apps have no user of their own – the host has to be specified.', 'Las apps Server-to-Server no tienen usuario propio, así que hay que indicar el anfitrión.'],
   ['Zoom: Meeting anlegen', 'Zoom: create meeting', 'Zoom: crear reunión'],
   ['Verbunden – Zugangsdaten gültig', 'Connected – credentials valid', 'Conectado: credenciales válidas'],
+  // what became of an event Composio sent (server/modules/composio-triggers.ts)
+  ['Keine E-Mail oder Telefonnummer im Ereignis – Feldzuordnung prüfen', 'No email or phone number in the event – check the field mapping', 'El evento no trae correo ni teléfono: revisa la asignación de campos'],
+  ['Unbekanntes Format', 'Unknown format', 'Formato desconocido'],
+  ['Unbekannter Auslöser', 'Unknown trigger', 'Disparador desconocido'],
+  ['Ereignis gehört zu einem anderen Sub-Account', 'The event belongs to another sub-account', 'El evento pertenece a otra subcuenta'],
+  ['Auslöser pausiert', 'Trigger paused', 'Disparador en pausa'],
 ];
 
 /** What Twilio still lacks (modules/telephony.ts), in the order the probe joins them: "Fehlt: Twilio-Nummer, Weiterleitungsnummer (dein Handy)". */

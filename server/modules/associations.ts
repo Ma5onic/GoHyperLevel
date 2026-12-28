@@ -46,6 +46,21 @@ export interface Linked extends RecordInfo {
 }
 export type AssocChange = { kind: 'linked' | 'unlinked' | 'updated'; locationId: string; a: Ref; b: Ref; primaryOf: string };
 
+/** What the history of a record says about a link: a whole sentence per type, for its translations (server/i18n/data/record-activities.ts). */
+const LINK_TEXTS: Record<string, (name: string) => { linked: string; unlinked: string }> = {
+  contact: (name) => ({ linked: `Kontakt „${name}“ verknüpft`, unlinked: `Kontakt „${name}“ entfernt` }),
+  company: (name) => ({ linked: `Firma „${name}“ verknüpft`, unlinked: `Firma „${name}“ entfernt` }),
+  opportunity: (name) => ({ linked: `Deal „${name}“ verknüpft`, unlinked: `Deal „${name}“ entfernt` }),
+  task: (name) => ({ linked: `Aufgabe „${name}“ verknüpft`, unlinked: `Aufgabe „${name}“ entfernt` }),
+  pm_project: (name) => ({ linked: `Projekt (Planung) „${name}“ verknüpft`, unlinked: `Projekt (Planung) „${name}“ entfernt` }),
+  ticket: (name) => ({ linked: `Ticket „${name}“ verknüpft`, unlinked: `Ticket „${name}“ entfernt` }),
+};
+/** … and for a type people named themselves its label. */
+export function linkText(type: AssocType, name: string, kind: 'linked' | 'unlinked'): string {
+  const own = { linked: `${type.label} „${name}“ verknüpft`, unlinked: `${type.label} „${name}“ entfernt` };
+  return (LINK_TEXTS[type.type]?.(name) ?? own)[kind];
+}
+
 export interface AssociationsService {
   registerType(def: AssocType): void;
   /** Types that differ per sub-account (custom objects). */
@@ -317,7 +332,7 @@ export const associationsModule: Module = {
     const typeOut = (t: AssocType) => ({ type: t.type, label: t.label, plural: t.plural, icon: t.icon ?? 'link', searchable: !!t.search });
 
     /** The built-in types' names in the web app's language (server/i18n/data/status.ts); custom objects keep the names people gave them. */
-    const BUILTIN = new Set(['contact', 'opportunity', 'task', 'company']);
+    const BUILTIN = new Set(['contact', 'opportunity', 'task', 'company', 'pm_project']);
     router.get('/api/associations/types', 'location', (ctx) => {
       const lang = dataLang(ctx.req);
       return types(ctx.locationId).map((t) => (BUILTIN.has(t.type) ? localizeData(typeOut(t), lang, STATUS_TEXTS, ['label', 'plural']) : typeOut(t)));
