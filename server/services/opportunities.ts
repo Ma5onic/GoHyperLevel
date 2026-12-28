@@ -12,7 +12,7 @@ export const DEFAULT_LOST_REASONS = ctDeep(['Preis zu hoch', 'Kein Budget', 'Mit
 /** Reason of a deal that a workflow, which has no person to ask, marks as lost. */
 export const AUTO_LOST_REASON = 'Per Automation';
 /** Currencies offered for a deal (any other ISO 4217 code is accepted too). */
-export const DEAL_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'CHF'];
+export const DEAL_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'CHF', 'HUF'];
 
 export function getPipeline(app: App, locationId: string, pipelineId: string) {
   return parseJson(app.db.get('SELECT * FROM pipelines WHERE id = ? AND location_id = ?', pipelineId, locationId), ['stages', 'lost_reasons']);

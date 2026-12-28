@@ -6,7 +6,8 @@ import { SESSION_COOKIE, type App, type Module } from '../core/app.js';
 import { parseRows } from '../core/db.js';
 import { contentMatches, extFor } from '../core/files.js';
 import { HttpError, bad, notFound, str, text, type Ctx } from '../core/http.js';
-import { cleanPermissions, visibleLocations } from '../core/permissions.js';
+import { trimHits } from '../core/limits.js';
+import { PERMISSIONS, cleanPermissions, isHrEvent, missingArea, visibleLocations } from '../core/permissions.js';
 import { isValidTz } from '../core/time.js';
 import { currencyCode, locationCurrency, locationRegion, regionCode } from '../core/money.js';
 import { hashPasswordAsync, id, needsRehash, now, sha256, slugify, token, verifyPasswordAsync } from '../core/util.js';
@@ -15,9 +16,10 @@ import { snapshotInto } from './backups.js';
 import { eraseLocations, exportTenant } from '../services/cloud-export.js';
 import { forgetUser } from '../services/user-erase.js';
 import { ct } from '../i18n/content.js';
+import { guestLangOf } from '../i18n/guest.js';
 
 const SESSION_DAYS = 30;
-const loginAttempts = new Map<string, { n: number; until: number }>();
+const loginAttempts = new Map<string, { n: number; until: number; at: number }>();
 
 /** Settings fields whose values are secrets: never sent back to the browser. */
 const SECRET_KEYS = ['pass', 'password', 'authToken', 'apiKey', 'secret', 'token', 'inbound_key'];
@@ -75,21 +77,27 @@ const accountFails = new Map<string, number[]>();
 function accountLocked(email: string): boolean {
   const t = Date.now();
   const list = (accountFails.get(email) ?? []).filter((x) => t - x < 15 * 60_000);
-  if (accountFails.size > 100_000) accountFails.clear();
-  accountFails.set(email, list);
+  if (list.length) accountFails.set(email, list);
+  else accountFails.delete(email);
   return list.length >= 10;
+}
+function accountFailed(email: string) {
+  const t = Date.now();
+  accountFails.set(email, [...(accountFails.get(email) ?? []), t]);
+  trimHits(accountFails, 100_000, 15 * 60_000, t);
 }
 
 /**
- * The team user a new API key is bound to (`user_id` in the body; empty = unbound, the whole sub-account).
- * The user needs access to the sub-account, and nobody hands out more than they have: only agency admins bind
- * keys to admins, a member only to people whose areas are within their own.
+ * The team user a new API key is bound to (`user_id` in the body). Nobody hands out more than they have: only agency
+ * admins make unbound keys (empty = the whole sub-account) and bind keys to admins; a member's key is bound to the member
+ * when no user is named, and otherwise only to people whose areas are within their own. The user needs access to the sub-account.
  */
 export function keyUserFor(app: App, ctx: Ctx, raw: unknown): string | null {
-  const userId = typeof raw === 'string' ? raw.trim() : '';
-  if (!userId) return null;
   const me = ctx.user;
   if (!me || ctx.viaApiKey) throw new HttpError(403, 'Schlüssel nur mit Anmeldung an Nutzer binden');
+  // An unbound key has no person behind it, so no areas are checked and it outlives the login: never for a member.
+  const userId = (typeof raw === 'string' ? raw.trim() : '') || (me.role === 'admin' ? '' : me.id);
+  if (!userId) return null;
   const u = app.db.get('SELECT id, role, locations, permissions FROM users WHERE id = ?', userId);
   if (!u) throw bad('Nutzer nicht gefunden');
   const locs: string[] = JSON.parse(u.locations || '[]');
@@ -97,7 +105,9 @@ export function keyUserFor(app: App, ctx: Ctx, raw: unknown): string | null {
   if (me.role !== 'admin' && u.id !== me.id) {
     if (u.role === 'admin') throw new HttpError(403, 'Nur Agentur-Admins binden Schlüssel an Admins');
     const theirs: string[] | null = u.permissions ? JSON.parse(u.permissions) : null;
-    if (me.permissions && (!theirs || theirs.some((p) => !me.permissions!.includes(p)))) throw new HttpError(403, 'Dieser Nutzer hat Bereiche, die du selbst nicht hast');
+    // "All areas" (null) does not include HR: that one counts only when it is listed (modules/hr.ts).
+    const more = me.permissions ? !theirs || theirs.some((p) => !me.permissions!.includes(p)) : !!theirs?.includes('personal');
+    if (more) throw new HttpError(403, 'Dieser Nutzer hat Bereiche, die du selbst nicht hast');
   }
   return u.id;
 }
@@ -211,10 +221,12 @@ export const coreModule: Module = {
         throw new HttpError(429, 'Zu viele Fehlversuche für dieses Konto – bitte in 15 Minuten wieder');
       }
       const failed = (what: string, userId?: string) => {
-        const n = (att?.n ?? 0) + 1;
-        loginAttempts.set(key, { n, until: n >= 5 ? Date.now() + 60_000 : 0 });
-        if (loginAttempts.size > 50_000) loginAttempts.clear();
-        accountFails.get(email)!.push(Date.now());
+        const t = Date.now();
+        // Read again: other tries may have failed while this password was checked.
+        const n = (loginAttempts.get(key)?.n ?? 0) + 1;
+        loginAttempts.set(key, { n, until: n >= 5 ? t + 60_000 : 0, at: t });
+        trimHits(loginAttempts, 50_000, 15 * 60_000, t);
+        accountFailed(email);
         app.services.audit?.({ ctx, action: what, summary: email, userId });
       };
       const u = db.get('SELECT * FROM users WHERE email = ?', email);
@@ -271,7 +283,7 @@ export const coreModule: Module = {
       // A stolen session must not be able to guess the current password at full speed.
       if (accountLocked(`pw:${u.id}`)) throw new HttpError(429, 'Zu viele Fehlversuche – bitte in 15 Minuten wieder');
       if (!(await verifyPasswordAsync(String(ctx.body.current ?? '').slice(0, 1024), u.password_hash))) {
-        accountFails.get(`pw:${u.id}`)!.push(Date.now());
+        accountFailed(`pw:${u.id}`);
         throw bad('Aktuelles Passwort falsch');
       }
       const next = checkPassword(ctx.body.next, 'Neues Passwort');
@@ -366,7 +378,7 @@ export const coreModule: Module = {
     /** The current sub-account's profile and settings (providers, branding, review link). */
     router.get('/api/location', 'location', (ctx) => {
       const l = app.location(ctx.locationId)!;
-      return { ...l, settings: maskSettings(l.settings), currency: locationCurrency(l), region: locationRegion(l) };
+      return { ...l, settings: maskSettings(l.settings), currency: locationCurrency(l), region: locationRegion(l), guest_lang: guestLangOf(app, l.id) };
     });
     router.patch('/api/location', 'location', (ctx) => {
       const cur = app.location(ctx.locationId)!;
@@ -395,7 +407,7 @@ export const coreModule: Module = {
       }
       db.update('locations', ctx.locationId, patch);
       const l = app.location(ctx.locationId)!;
-      return { ...l, settings: maskSettings(l.settings), currency: locationCurrency(l), region: locationRegion(l) };
+      return { ...l, settings: maskSettings(l.settings), currency: locationCurrency(l), region: locationRegion(l), guest_lang: guestLangOf(app, l.id) };
     });
 
     // --- API keys -----------------------------------------------------------
@@ -425,8 +437,12 @@ export const coreModule: Module = {
     router.post('/api/webhooks', 'location', (ctx) => {
       const url = str(ctx.body.url, 'URL', { required: true, max: 2000 });
       if (!/^https?:\/\//.test(url)) throw bad('URL muss mit http(s):// beginnen');
+      // Events come from every area of the sub-account, so a member needs them all; HR events have to be named and need HR.
+      const events = Array.isArray(ctx.body.events) && ctx.body.events.length ? ctx.body.events.map(String).slice(0, 100) : ['*'];
+      const no = missingArea(ctx.user, '*') ?? (events.some(isHrEvent) ? missingArea(ctx.user, ['personal']) : undefined);
+      if (no) throw new HttpError(403, `Kein Zugriff auf „${PERMISSIONS[no]}“`);
       const secret = token(18);
-      const row = { id: id(), location_id: ctx.locationId, url, events: Array.isArray(ctx.body.events) && ctx.body.events.length ? ctx.body.events.map(String).slice(0, 100) : ['*'], secret: sealSecret(app, secret), active: 1, created_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, url, events, secret: sealSecret(app, secret), active: 1, created_at: now() };
       db.insert('webhooks', row);
       return { ...row, secret };
     });
@@ -438,7 +454,7 @@ export const coreModule: Module = {
     app.events.on('*', async (e) => {
       const hooks = parseRows(db.all('SELECT * FROM webhooks WHERE location_id = ? AND active = 1', e.locationId), ['events']);
       for (const h of hooks) {
-        if (!h.events.includes('*') && !h.events.includes(e.type)) continue;
+        if (!h.events.includes(e.type) && (!h.events.includes('*') || isHrEvent(e.type))) continue;
         const body = JSON.stringify({ type: e.type, locationId: e.locationId, at: e.at, data: e.data });
         const secret = openIfSealed(app, h.secret);
         try {

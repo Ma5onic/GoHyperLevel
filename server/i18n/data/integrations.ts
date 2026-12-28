@@ -318,6 +318,7 @@ const TEXTS: [string, string, string][] = [
   ['Pausiert', 'Paused', 'En pausa'],
   ['{v0} Beleg(e) mit Fehler', '{v0} document(s) with errors', '{v0} documento(s) con error'],
   ['Test fehlgeschlagen: {v0}', 'Test failed: {v0}', 'Prueba fallida: {v0}'],
+  ['Verbunden – Schlüssel darf nur senden, die Absender-Domain lässt sich damit nicht prüfen', 'Connected – the key may only send, so the sender domain cannot be checked with it', 'Conectado: la clave solo permite enviar, así que no se puede comprobar con ella el dominio del remitente'],
   ['Verbunden – Rechnungen werden übertragen', 'Connected – invoices are being transferred', 'Conectado: las facturas se están transfiriendo'],
 
   // --- native connectors: status (modules/connectors.ts) and the shared Nango field (services/app-kit.ts) ----------------
@@ -517,7 +518,9 @@ function twilioLists(): [string, string, string][] {
 
 const ROWS = [...TEXTS, ...twilioLists()];
 
+
 export const INTEGRATIONS_TEXTS: DataDict = {
+  name: 'INTEGRATIONS_TEXTS',
   en: Object.fromEntries(ROWS.map(([de, en]) => [de, en])),
   es: Object.fromEntries(ROWS.map(([de, , es]) => [de, es])),
 };

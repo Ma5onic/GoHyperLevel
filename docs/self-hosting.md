@@ -21,8 +21,9 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_DATA_DIR` | Database, uploads, keys (default `./data`, `/data` in the container) |
 | `PORT`, `PGHL_PORT` | Port (default 4700) |
 | `PGHL_HOST`, `PGHL_WEB_DIR` | Listen address (default `127.0.0.1`, `0.0.0.0` with `PGHL_BEHIND_PROXY=1`) and folder of the built interface (default `./dist-web`) |
-| `PGHL_BEHIND_PROXY=1` | Listen on `0.0.0.0` and trust `X-Forwarded-For` (behind Traefik/Caddy) |
+| `PGHL_BEHIND_PROXY=1` | Listen on `0.0.0.0` and read the visitor's address from `X-Forwarded-For` when the connection comes from a trusted proxy (behind Traefik/Caddy) |
 | `PGHL_PROXY_HOPS` | How many proxies append to `X-Forwarded-For` (default 1; e.g. 2 with Cloudflare in front of Traefik). The visitor's address is the entry your own proxy appended – never one the browser sent |
+| `PGHL_TRUSTED_PROXIES` | Whose `X-Forwarded-For` counts: IP addresses and CIDR networks, separated by commas (e.g. `203.0.113.10, 10.0.0.0/8`). Default: loopback and private networks, which covers a proxy on the same host or in the same Docker network. Only needed when your proxy connects from a public address; the list replaces the default. From everyone else the header is ignored |
 | `PGHL_TICK_MS` | Clock for waits, reminders, scheduled campaigns and syncs (default 15000; `0` = off) |
 | `PGHL_VERSION`, `PGHL_BUILD` | For image builders only: the version that error reports name (default: `version` from `package.json`), and a build id appended as `+<build>` ([docs/bug-reports.md](bug-reports.md)) |
 
@@ -59,15 +60,19 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_STATUS_PAGE` | Public status page `/status` with 90 days of uptime and incidents: `1` = on, `0` = off (default: on in cloud mode) – [docs/backups.md](backups.md#status-page) |
 | `PGHL_SLOW_REQUEST_MS`, `PGHL_SLOW_QUERY_MS`, `PGHL_SQLITE_CACHE_MB`, `PGHL_SQLITE_MMAP_MB`, `PGHL_RESULT_CACHE` | Performance: threshold for the slow-request log (default 300 ms), query timing (off), SQLite cache (32 MB) and mmap (256 MB), read cache off (`0`) – shown under *Agency → System*, server sizing in [docs/performance.md](performance.md) |
 | `PGHL_DEMO_MODE=1` | Public demo: fictional data in an **empty** data folder, regular resets (`PGHL_DEMO_RESET_HOURS`, e.g. `3,11,19`, else `PGHL_DEMO_RESET_HOUR`, default 3 o'clock), public pages only visible inside the demo, nothing leaves the server, demo login (`PGHL_DEMO_EMAIL`/`PGHL_DEMO_PASSWORD`, default `demo@example.com`/`demo1234`), the demo's product name `PGHL_DEMO_BRAND` (default “HyperLevel” → “HyperLevel Demo”) – [docs/demo-mode.md](demo-mode.md) |
+| `PGHL_DEMO_LANG=en` | Seed English sample data on creation and at each demo reset. German is the default. The browser language controls the interface. |
 | `PGHL_CLOUD_MODE=1` | Hosted cloud version on this instance: pricing page `/cloud`, sign-up `/start`, Stripe billing, operator console under *Agency → Cloud* (default off) – [docs/cloud.md](cloud.md) |
 | `PGHL_CLOUD_SITES_DOMAIN` | Cloud mode: a separate domain for customers' websites (`<slug>.<domain>`, DNS `*.<domain>` to the server) – customer websites never run under the login address, customers' own domains only after the TXT record ([docs/cloud.md](cloud.md#customer-sites-their-own-origin-and-verified-domains)) |
 | `PGHL_CLOUD_DOMAIN`, `PGHL_CLOUD_TRIAL_DAYS`, `PGHL_CLOUD_CARD_REQUIRED` | Cloud mode: customers get `<name>.<domain>` (empty: all use `PGHL_BASE_URL`), trial in days (0–90, default 14) and whether Stripe asks for a card at sign-up (`1`/`0`); the last two can be changed in the console |
 | `PGHL_HQ_LOCATION` | Cloud mode: the operator's sub-account (HQ) in which every customer account runs along as a contact and deal in “Kunden (Cloud)” – sign-up, trial, subscription, plan change, dunning, cancellation; anonymised on deletion (empty = off) – [docs/cloud.md](cloud.md#cloud--hq-crm-bridge) |
 | `PGHL_LANDING_LOCATION`, `PGHL_LANDING_FORM` | Landing page waitlist: sub-account and form id that `POST /api/public/landing/waitlist` writes to (empty form = the newest “Warteliste & Newsletter”; empty sub-account = off) – [docs/company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding) |
 | `PGHL_CLOUD_WAITLIST` | Waitlist instead of sign-up: `1` = on (also with Stripe, and on the home page without cloud mode), `0` = off; empty = on as long as cloud mode has no Stripe key. Then nobody creates an account or pays; `/cloud`, `/start` and the home page show self-hosting and the waitlist form – [docs/cloud.md](cloud.md#waitlist-mode) |
+| `PGHL_CLOUD_WAITLIST_KEEP_DAYS` | Deletes a waitlist entry this many days after its launch notice; empty = never |
+| `PGHL_CLOUD_CONTACT` | `1` = contact form at `/cloud/contact`, sent by mail to the support address ([cloud.md](cloud.md#contact-form)); off by default |
 | `PGHL_CLOUD_STRIPE_SECRET_KEY`, `PGHL_CLOUD_STRIPE_WEBHOOK_SECRET` | Cloud mode: the operator's Stripe access; taken over once as long as nothing is set under *Agency → SaaS → Settings* |
 | `PGHL_LANDING=1` | The project's public home page (gohyperlevel.com) at `/` (English), `/de`, `/vergleich`, `/vergleich/highlevel` and `/sitemap.xml` – only on its own address (`PGHL_BASE_URL`); every other domain (customer login, cloud subdomain) stays with the app. Default off: `/` is then the web app – [docs/landing.md](landing.md) |
 | `PGHL_LANDING_HOSTS` | Further hosts with the home page, comma-separated (e.g. `gohyperlevel.de`); its own address and its `www.` partner always belong to it |
+| `PGHL_LANDING_HL_EXTRA=1` | The longer comparison with HighLevel at `/vergleich/highlevel` (English, German, French, Portuguese, Spanish); off by default |
 | `PGHL_LANDING_IMPRESSUM_URL`, `PGHL_LANDING_PRIVACY_URL` | Legal notice and privacy policy of the home page when cloud mode is off (with cloud mode it links `/cloud/legal/impressum` and `/cloud/legal/datenschutz`) |
 
 ### AI
@@ -142,6 +147,8 @@ The script asks for the domain and the admin e-mail, generates a password and `P
 npm ci && npm run build
 PGHL_BASE_URL=https://crm.example.com PGHL_BEHIND_PROXY=1 npm start
 ```
+
+Since 1.1.0 the build needs about 3 GB of memory for Node alone, so plan for a server with at least 4 GB of RAM. Running HyperLevel needs far less: on a smaller server use the ready-made image (`docker compose pull && docker compose up -d`), nothing is built there.
 
 Put a reverse proxy with HTTPS in front (Caddy: `crm.example.com { reverse_proxy 127.0.0.1:4700 }`) and run it as a service (systemd, pm2).
 

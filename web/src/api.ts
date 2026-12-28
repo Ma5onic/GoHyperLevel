@@ -98,7 +98,7 @@ export function setLocationCurrencies(locs: { id: string; currency?: string; reg
 /** The current sub-account's default currency: what new deals start with and what deal totals are shown in. */
 export const currentCurrency = () => accounts[locationId]?.currency || 'EUR';
 /** Currencies offered for a deal; any other ISO 4217 code a deal already has is kept as well. */
-export const DEAL_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'CHF'];
+export const DEAL_CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'CHF', 'HUF'];
 /** The choice for a currency select: the sub-account's default first, then the usual ones, then `extra` (e.g. the deal's own). */
 export const currencyOptions = (...extra: (string | null | undefined)[]) => [...new Set([currentCurrency(), ...DEAL_CURRENCIES, ...extra.filter((c): c is string => !!c)])];
 /** Countries offered for formats (any other two-letter code set through the API is kept as well). */

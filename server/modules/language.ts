@@ -1,6 +1,8 @@
 import type { Module } from '../core/app.js';
 import { bad, type Ctx } from '../core/http.js';
 import { contentLang } from '../i18n/content.js';
+import { UI_LANGS } from '../i18n/lang.js';
+import { langOfTag } from '../i18n/tags.js';
 
 /**
  * Sprache der Oberfläche (i18n, Phase 1 – docs/translating.md): die Wahl jeder Person am Benutzer, die Browser-Sprache
@@ -8,13 +10,13 @@ import { contentLang } from '../i18n/content.js';
  *
  *   GET /api/language          public – { lang, locales }: die Sprache, die der Browser verlangt (Accept-Language)
  *   GET /api/me/language       user   – { lang: gewählt oder null, auto: aus Accept-Language }
- *   PUT /api/me/language       user   – { lang: 'de' | 'en' | 'es' | null }  (null = wieder der Browser-Sprache folgen)
+ *   PUT /api/me/language       user   – { lang: eine aus UI_LANGS (server/i18n/lang.ts) | null }  (null = wieder der Browser-Sprache folgen)
  *
  * GET /api/me trägt `user.lang` (über app.services.meFields), damit die App ohne zweite Anfrage in der richtigen Sprache startet.
  * Die Texte selbst liegen in der App (web/src/i18n); der Server antwortet weiter auf Deutsch.
  */
 
-export const UI_LOCALES = ['de', 'en', 'es'] as const;
+export const UI_LOCALES = UI_LANGS;
 export type UiLocale = (typeof UI_LOCALES)[number];
 /** The language when the browser asks for none we have: PGHL_LANGUAGE (see server/i18n/content.ts), else German. */
 const defaultLocale = (): UiLocale => contentLang();
@@ -28,12 +30,11 @@ export function pickLocale(header: string | string[] | undefined): UiLocale {
     .map((part, i) => {
       const [tag, ...params] = part.trim().split(';');
       const q = params.map((p) => /^\s*q=([01](?:\.\d{1,3})?)\s*$/.exec(p)?.[1]).find(Boolean);
-      return { base: tag.trim().toLowerCase().split(/[-_]/)[0], q: q === undefined ? 1 : Number(q), i };
+      return { lang: langOfTag(tag, UI_LOCALES), q: q === undefined ? 1 : Number(q), i };
     })
-    .filter((x) => x.base && x.q > 0)
+    .filter((x) => x.lang && x.q > 0)
     .sort((a, b) => b.q - a.q || a.i - b.i);
-  const hit = ranked.find((x) => isUiLocale(x.base));
-  return hit ? (hit.base as UiLocale) : defaultLocale();
+  return ranked[0]?.lang ?? defaultLocale();
 }
 
 export const languageModule: Module = {

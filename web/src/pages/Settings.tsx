@@ -21,7 +21,7 @@ import { CalendarConnections } from './OAuthConnect';
 import { SignInMethods } from './SignInMethods';
 import { Badge, Check, CodeBox, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, Textarea, act, confirmAsk, navigate, toast, useLoad } from '../ui';
 import { LearnLink } from '../tour/learn';
-import { SubscriptionSettings } from './SaasBilling';
+import { SubscriptionSettings } from './SaasSubscription';
 import { InvoiceSettings } from './InvoiceSettings';
 import { useAppInfo } from '../demo';
 import { HelpdeskSettings } from './HelpdeskSettings';
@@ -98,6 +98,10 @@ function Company() {
         <Field label={t('Land (Format von Beträgen, Zahlen und Daten)')}>
           <Select value={l.settings?.region ?? ''} onChange={(v) => setL({ ...l, settings: { ...l.settings, region: v } })} options={regionOptions(l.region, l.settings?.region)} />
         </Field>
+        <Field label={t('Sprache der Kundenseiten')} hint={t('Buchungsseiten, Bewertungen und Verträge, die deine Kunden sehen')}>
+          {/* i18n-ignore (language names stay in their own language) */}
+          <Select value={l.settings?.guest_lang || l.guest_lang || 'de'} onChange={(v) => setL({ ...l, settings: { ...l.settings, guest_lang: v } })} options={[['de', 'Deutsch'], ['en', 'English'], ['hu', 'Magyar']]} />
+        </Field>
       </div>
       <Field label={t('Adresse (Impressum, Rechnungen, E-Mail-Fuß)')}>
         <Textarea value={l.address} onChange={(v) => setL({ ...l, address: v })} rows={3} />
@@ -112,7 +116,7 @@ function Company() {
           </Field>
         </div>
       </MoreFields>
-      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, currency: l.currency, region: l.settings?.region ?? '', email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
+      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, currency: l.currency, region: l.settings?.region ?? '', email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address, settings: { guest_lang: l.settings?.guest_lang || l.guest_lang || 'de' } }).then(session.reload)}>
         {t('Speichern')}
       </button>
     </div>
@@ -366,7 +370,7 @@ function CustomFields() {
               <tr key={x.id}>
                 <td>{x.label}</td>
                 <td className="mono">{`{{contact.custom.${x.key}}}`}</td>
-                <td>{x.type}</td>
+                <td>{t(x.type)}</td>
                 <td>
                   <button className="icon-btn" onClick={() => confirmAsk(t('Feld löschen? Werte bleiben am Kontakt gespeichert.')) && act(() => api.del(`/api/custom-fields/${x.id}`)).then(list.reload)} aria-label={t('Löschen')}>
                     ✕
@@ -548,7 +552,10 @@ function ApiAndHooks() {
   const people = useLoad(() => api.get<{ id: string; name: string; email: string }[]>('/api/location-users'), []);
   const hooks = useLoad(() => api.get<any[]>('/api/webhooks'), []);
   const [newKey, setNewKey] = useState('');
-  const [keyUser, setKeyUser] = useState('');
+  const session = useSession();
+  const admin = session.user.role === 'admin';
+  // Members make keys with their own rights at most; only admins make one for the whole sub-account.
+  const [keyUser, setKeyUser] = useState(admin ? '' : session.user.id);
   const [keyRead, setKeyRead] = useState(false);
   const [url, setUrl] = useState('');
   return (
@@ -562,7 +569,7 @@ function ApiAndHooks() {
         <p className="muted small">{t('Für KI-Agenten: Schlüssel an einen Team-Nutzer binden – dann darf der Agent nur die Bereiche dieses Nutzers, und das Protokoll zeigt seinen Namen.')}</p>
         <div className="row">
           <select value={keyUser} onChange={(e) => setKeyUser(e.target.value)} aria-label={t('Rechte des Schlüssels')}>
-            <option value="">{t('Ganzer Sub-Account')}</option>
+            {admin && <option value="">{t('Ganzer Sub-Account')}</option>}
             {(people.data ?? []).map((u) => (
               <option key={u.id} value={u.id}>{t('wie {name}', { name: u.name })}</option>
             ))}

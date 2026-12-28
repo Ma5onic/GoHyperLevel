@@ -59,7 +59,7 @@ describe('PGHL_LANGUAGE=en', () => {
     expect(page).toContain('<html lang="en"');
     expect(page).toContain('Book appointment');
     expect(page).toContain('⏱ 30 minutes');
-    expect(page).toContain("toLocaleDateString('en-CA'");
+    expect(page).toContain('LOC = "en-CA"');
     expect(page).not.toMatch(/Termin buchen|Lade freie Termine|'de-DE'/);
     const c = (await t.api.post('/api/contacts', { email: 'k@kunde.example' })).data;
     const wrong = await (await t.api.raw(`/u/${c.id}/wrong`)).text();
@@ -206,7 +206,7 @@ describe('PGHL_LANGUAGE=en', () => {
   });
 
   it('a browser asking for no language we have gets English', async () => {
-    const r = await fetch(t.base + '/api/language', { headers: { 'x-pghl': '1', 'accept-language': 'fr-CA' } });
+    const r = await fetch(t.base + '/api/language', { headers: { 'x-pghl': '1', 'accept-language': 'sw-KE' } });
     expect((await r.json()).lang).toBe('en');
   });
 });

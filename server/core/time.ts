@@ -75,20 +75,23 @@ export function localDayStart(tz: string, at: Date = new Date(), offsetDays = 0)
   return zonedToUtc(addDaysYmd(ymdInTz(at, tz), offsetDays), '00:00', tz).toISOString();
 }
 
-/** Date and time for people (emails, public pages, notes) in the content language (PGHL_LANGUAGE): "Mi., 16.12.2026, 14:30" or "Wed, Dec 16, 2026, 2:30 p.m.". */
-export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}): string {
+/**
+ * Date and time for people (emails, public pages, notes): "Mi., 16.12.2026, 14:30" or "Wed, Dec 16, 2026, 2:30 p.m.". In the
+ * content language (PGHL_LANGUAGE), or in `locale` when the page has its own language (guestT().intl).
+ */
+export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}, locale?: string): string {
   const d = typeof at === 'string' ? new Date(at) : at;
-  const lang = contentLang();
-  if (lang !== 'de') {
-    // English (Canada) / Spanish: the month as a word, so 03/04 can never be read the wrong way round
+  const lang = locale ? locale.slice(0, 2) : contentLang();
+  if (lang === 'en' || lang === 'es') {
+    // English / Spanish: the month as a word, so 03/04 can never be read the wrong way round
     const base: Intl.DateTimeFormatOptions = { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' };
     const merged: Intl.DateTimeFormatOptions = { ...base, ...opts };
     if (merged.month === '2-digit' || merged.month === 'numeric') merged.month = 'short';
     if (merged.day === '2-digit') merged.day = 'numeric';
     if (merged.hour === '2-digit') merged.hour = 'numeric';
-    return format(lang === 'en' ? 'en-CA' : 'es-ES', merged).format(d);
+    return format(locale ?? (lang === 'en' ? 'en-CA' : 'es-ES'), merged).format(d);
   }
-  return format('de-DE', {
+  return format(locale ?? 'de-DE', {
     timeZone: tz,
     weekday: 'short',
     day: '2-digit',

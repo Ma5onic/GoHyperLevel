@@ -1,10 +1,170 @@
 # Changelog
 
 All notable changes to HyperLevel (formerly GoHigh, then GoHyperLevel) are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions were `0.0.N` up to 0.0.43; from 1.0.44 on they are `1.0.N`, one step per
-production deploy. The Android app keeps its own version (`versionName` 1.0.x).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions were `0.0.N` up to 0.0.43; from 1.0.44 to 1.0.83 they were `1.0.N`, one step per
+production deploy; 1.1.0 starts the next line. The Android app keeps its own version (`versionName` 1.0.x).
 
 ## [Unreleased]
+
+## [1.1.2] – 2026-12-27
+
+### Security
+- **API keys and AI-app connections of members stay within the member's own areas.** A sub-account key that a member creates without
+  naming a user is now bound to that member; keys for the whole sub-account can only be made by agency admins. A connection a member
+  allows for an AI app (OAuth) follows the member's areas and record-access rules as well. Keys that already exist are not changed:
+  check the list under Einstellungen → API-Schlüssel for keys marked "ganzer Sub-Account" and delete those a member should not have.
+- **Webhooks follow the areas too.** A member can only create a webhook, or a REST hook for Zapier, Make and n8n, for data the member may
+  open in the app; the same goes for samples, the delivery log, the search and test deliveries. A webhook for every event needs all areas.
+  Webhooks that already exist keep running: check the lists under Einstellungen for addresses you do not know.
+- **Absences are HR data.** `absence.*` events are no longer part of "every event" (`*`): a webhook has to name them, and creating it
+  needs the HR area. If you relied on them, create the webhook again with `events: ["*", "absence.approved", …]`.
+
+## [1.1.1] – 2026-12-24
+
+### Added
+- **Legal pages of the cloud in the visitor's language:** the operator can store translations of a legal text next to the German one
+  (`PUT /api/cloud/console/legal/:doc/translations`). `/cloud/legal/…` then follows `?lang=` or the browser's language, says in that
+  language that the German text is the binding one, reads from right to left in Arabic, Hebrew and Persian, and lists the languages by
+  their own names. A translation belongs to one version: a new German version starts without any, and the German text with a short
+  note appears until the new translations are stored. The app itself ships no translated legal text.
+- **Contact form for the cloud pages** (`PGHL_CLOUD_CONTACT=1`, off by default): `/cloud/contact` in German and English sends a message by mail
+  to the support address and stores nothing. If the mail cannot be sent, the visitor is told and sees the address.
+- **Waitlist that cleans up after itself:** `PGHL_CLOUD_WAITLIST_KEEP_DAYS` deletes an entry that many days after its launch notice; unset, nothing is
+  deleted.
+- **PDFs beyond Western European letters:** invoices, dunning letters, certificates, legal texts, form answers, wiki pages and boards
+  now print Cyrillic, Greek, Arabic, Persian, Hebrew, Hindi, Bengali, Thai, Chinese, Japanese, Korean and all Latin accents instead of
+  "?". Arabic, Persian and Hebrew run from right to left. Emoji and scripts without a font here (Tamil, Georgian …) still do not print.
+  The letters come from the Noto fonts (SIL Open Font License), which make the Docker image about 29 MB larger. PDFs in Western
+  European languages stay as they were.
+
+### Fixed
+- **PDF export of wiki pages:** the space in front of bold, italic, code, highlighted and linked words is no longer lost ("The**bold**word"). Brackets,
+  commas and full stops right next to such a word stay on its line.
+- **Cloud pages:** the large text fields (contact form, abuse report) look like the other fields, and links are easier to read in dark mode.
+- **Spanish:** six hints about the simple menu named its areas in German ("Mehr", "Alles"); they now say "Más" and "Todo".
+
+## [1.1.0] – 2026-12-24
+
+### Added
+- **Eighteen more languages, thirty in all:** Chinese (simplified and traditional), Ukrainian, Dutch, Polish, Swedish, Thai, Russian,
+  Danish, Vietnamese, Romanian, Hungarian, Czech, Greek, Norwegian, Hebrew, Persian and Bengali. The whole app, the guided tours and
+  the handbook, the workflow catalogue and the messages and data texts of the server are available in each of them (Einstellungen →
+  Mein Konto → Sprache). Hebrew and Persian run from right to left, like Arabic. The user guides in `docs/` are translated into Ukrainian and Chinese
+  (simplified); for the other sixteen they are in English for now. The translations were made with AI and checked by machine; native speakers have
+  not reviewed them yet, and corrections are welcome.
+- **The landing page (`PGHL_LANDING=1`) in the same thirty languages.** The number of languages on the page and in the README comes
+  from the list of languages. An optional longer comparison with HighLevel (`PGHL_LANDING_HL_EXTRA=1`) is available in English, German,
+  French, Portuguese and Spanish; it is off by default.
+- **The HyperLevel wordmark** in the sidebar, on the cloud pages and on the landing page. It only stands where the product shows its own name;
+  an agency's name and logo stay as they are.
+- **Team chat: `/task` and `/contact`** work next to `/aufgabe` and `/kontakt`.
+
+### Changed
+- **A missing first name in e-mails:** the suggested placeholder uses a word of your own language instead of the German "du".
+- **Not every language is updated with every release.** 21 languages get new texts each time, the other nine with the larger releases;
+  until then a new text appears there in English, never empty (`docs/translating.md`).
+- **Landing page:** everyone in the hero crowd smiles, and the HighLevel comparison shows the prices of 23 December 2026.
+- **README:** a calmer title picture and tour.
+- **Building from source needs more memory:** about 3 GB for Node, because of the thirty languages. `npm run build` now asks for it itself; with the
+  ready-made image nothing changes (`docs/self-hosting.md`).
+
+### Fixed
+- **The public demo shows the HyperLevel icon** when it is installed as an app, not a letter on a blue tile.
+- **Texts named chat commands that do not exist** in Spanish, Portuguese, Indonesian and Hindi.
+
+## [1.0.83] – 2026-12-23
+
+### Added
+- **Nine more languages: French, Brazilian Portuguese, Italian, Turkish, Indonesian, Hindi, Japanese, Korean and Arabic.** The
+  whole app, the guided tours and the handbook, the workflow catalogue, the messages and data texts the server sends to the web app
+  (error messages, template galleries, integrations, calculators, move assistant, workshop) and the user guides are available in all
+  of them, next to German, English and Spanish (Einstellungen → Mein Konto → Sprache). Arabic mirrors the page from right to left. The
+  AI page builder writes in every one of these languages. Public pages, contracts and what the app sends to your customers stay as
+  they were; the short spoken and companion texts speak English in the new languages for now. The languages come from one list
+  (`server/i18n/lang.ts`) and load only when somebody uses them. The translations were made with AI and checked by machine; corrections
+  by native speakers are welcome.
+- **The landing page (`PGHL_LANDING=1`) in twelve languages.** Each language has its own address (`/fr`, `/ja` …), a language menu, `hreflang`
+  links and its own page titles; Arabic runs from right to left. The waitlist form stays German, English and Spanish.
+- **`npm run i18n:fill`** keeps the other languages in step when somebody adds a text in German, English and Spanish
+  (`docs/translating.md`).
+- **New design "Luftig" (Airy).** A lighter look for the whole app, next to the existing ones (Einstellungen → Darstellung → Stil): no
+  borders, no lines between rows, no boxes inside boxes, a light sidebar that blends into the page, a top bar of plain icons, tabs as
+  pills, key figures on one surface and more white space. It works with every colour theme, light and dark.
+- **English demo data (`PGHL_DEMO_LANG=en`).** The demo seed (`npm run demo:seed`, demo mode at creation and at the nightly reset) can
+  write its sample data in English: the same six businesses, numbers and dates, with fictional names, `.example` addresses and reserved
+  phone numbers. German stays the default; the interface language is still chosen in the browser. Thanks to @hottweelz (#47, closes #25).
+- **Feedback menu: "Write an email".** When the branding has a support e-mail, the Feedback menu in the top bar offers it as a direct
+  way to write to the team.
+- **Customer pages in English and Hungarian:** *Settings → Company → Language of the customer pages* (`settings.guest_lang`)
+  switches the booking pages (plain and team calendars: booking, manage, payment return, routing forms, waiting list), the review
+  page and the contract signing pages (one or several signers) with their default e-mails. A contract can have its own language
+  (*Language of the contract page*); it is fixed when the contract is sent, so a signed page never changes its wording. The
+  contract text itself stays the business's own. Dates, times and amounts follow the language; error texts of the public
+  endpoints come back in English or Hungarian. One dictionary per language (`server/i18n/guest-en.ts`, `guest-hu.ts`), German
+  stays the default. Thanks to @Jobby-hub (#57).
+- **Hungarian forint (HUF)** in the currency lists of deals, team-calendar payments and ticket events (#57).
+
+### Changed
+- **Tasks: one line per task.** The list uses the whole width until a task is opened; next to an open task it stays one line per row.
+- **Landing page: about 40 % shorter and calmer.** The hero is one headline, one short paragraph and two buttons. Academy, designs and
+  XR share one row of tiles with their details to open. The long tables (tools it replaces, comparison matrix, HighLevel side by side,
+  cloud or self-hosted) live only on the comparison pages; the home page links to them. Facts are lists instead of boxes, the four
+  plans stand in one row, and corners come in four sizes instead of ten.
+
+### Fixed
+- **Labels that were never translated.** Some 250 labels that are the same in German and English (*Status*, *Team*, *Name*, *E-Mail* …)
+  and a few German tabs and badges now follow the chosen language. Words with two meanings have a text for each: the left alignment
+  in the e-mail designer read "Links" in English, a repeating task "All 2 weeks". Thanks to @lucaslhemery-rgb (#61).
+- **Form and page statistics count on funnel pages.** A form on a funnel page reported nothing: such pages are sandboxed, and the
+  browser dropped the report before sending it. Opens, submissions, time per question, abandoned forms and time on page arrive now.
+  Found and explained by @lucaslhemery-rgb (#62).
+- **What the app suggests typing works in every language.** The due day of `/aufgabe` in the team chat (tomorrow, demain, 明日 …), the
+  shapes of a flowchart that becomes a workflow ("Wait 2 days") and the column names of a contact list are understood in all twelve
+  languages, not only in German and English.
+- **A website check that is switched off no longer shows its last result.** The project stayed "not reachable" forever.
+- **Mailbox sync (IMAP): mail sorted into folders below the inbox arrives.** Only the inbox itself was read, so a message that a filter
+  had moved to a folder such as `INBOX.Support` never reached the conversations. Those folders are read now; junk, trash and archive
+  stay out.
+- **Cloud mode: prices reach Stripe as net or gross.** The pricing page said "plus VAT", but the Stripe prices carried no tax
+  behavior, so Stripe used the account's default, which reads euro amounts as including VAT. The prices now follow the setting
+  "net / gross"; a price made before is replaced at the next checkout, running subscriptions keep theirs. The cloud's products also
+  put the brand on the card statement instead of the account's name.
+
+## [1.0.82] – 2026-12-20
+
+### Added
+- **`PGHL_TRUSTED_PROXIES`:** IP addresses and CIDR networks whose `X-Forwarded-For` counts. The default, loopback and private
+  networks, covers a proxy on the same host or in the same Docker network. Only a proxy that connects from a public address
+  has to be listed; the log says so once when a header was ignored.
+
+### Fixed
+- **Resend: "Test connection" with a send-only key.** A key with "Sending access" showed a red error although it can send; it now counts
+  as connected. A wrong key still shows the error. The reply-to field says where replies go when it is empty.
+
+### Security
+- **Made-up visitor addresses:** with `PGHL_BEHIND_PROXY=1` (the Docker default) and port 4700 reachable without the proxy,
+  anyone could send their own `X-Forwarded-For` and so dodge the per-address rate limits and the login lockout. The header now
+  only counts when the connection comes from a trusted proxy, and it can never claim to be the server itself. Reported by
+  FrankieBot.
+- **Full counters no longer reset everyone:** rate limits and login lockouts used to start over for all visitors once a counter
+  held too many addresses. Now expired and low counters go first, and whoever is blocked stays blocked. Parallel wrong
+  passwords from one address are all counted, too.
+
+## [1.0.81] – 2026-12-18
+
+### Added
+- **Cloud: mail to the operator** for every new waitlist entry and every new cloud customer (push alone reached only admins who had
+  switched it on in a browser – nobody, so far).
+- **Cloud: launch notice to the waitlist** – preview in German, English and Spanish, a test to yourself, then one mail per entry in its
+  language with a button to the sign-up and a link that deletes the entry. Never twice, never while the cloud is still closed.
+- **Cloud in English:** pricing page, sign-up, every message of the sign-up flow, Stripe Checkout and all system mails follow the
+  customer's language (`?lang=en`, else the browser); the language is stored on the account.
+
+## [1.0.80] – 2026-12-15
+
+### Changed
+- **The hero crowd walks:** the people under the landing page hero wander a little to the left and right at their own pace,
+  pause, bob as they step and turn to face where they go. The person who is being answered stands still. Reduced motion keeps them still.
 
 ## [1.0.79] – 2026-12-15
 

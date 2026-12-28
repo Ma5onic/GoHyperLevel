@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { CONTENT_EN } from './content-en.js';
 import { contentLang, type ContentLang } from './content.js';
 import { EMAIL_STARTERS_EN, TEMPLATES_EN } from './templates-en.js';
+import { spokenOf } from './lang.js';
 import { makeTranslator } from './translate.js';
 
 /**
@@ -9,8 +10,8 @@ import { makeTranslator } from './translate.js';
  * the web app's language (header x-pghl-lang), else the content language (PGHL_LANGUAGE). German stays as written.
  */
 export function templateLang(req: IncomingMessage | undefined): ContentLang {
-  const h = String(req?.headers['x-pghl-lang'] ?? '');
-  return h === 'de' || h === 'en' || h === 'es' ? h : contentLang();
+  // a language without its own texts here (French, Italian …) reads English, never German
+  return spokenOf(req?.headers['x-pghl-lang']) ?? contentLang();
 }
 
 const toEn = makeTranslator({ ...CONTENT_EN, ...TEMPLATES_EN }, { values: 'any' });

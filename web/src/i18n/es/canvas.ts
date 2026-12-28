@@ -627,4 +627,6 @@ export default {
   'Mond': 'Luna',
   'Farben': 'Colores',
   'Pinsel': 'Pincel',
+  '{n} live': '{n} en vivo',
+  'Hallo {{contact.first_name|du}},': 'Hola {{contact.first_name|}},',
 } satisfies Catalog;

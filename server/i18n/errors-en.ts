@@ -2174,7 +2174,7 @@ export const ERRORS_EN: Record<string, string> = {
   "Die Abuse-Adresse ist ungültig": "The abuse address is not valid",
   "Support-E-Mail ist ungültig": "The support email is not valid",
   "Das Konto ist schreibgeschützt – bitte zuerst die Zahlung erledigen oder ein Abo abschließen.": "The account is read-only; please settle the payment or subscribe first.",
-  "{v0} ist für {v1} Nutzer. Für mehr Nutzer wechsle auf Cloud Team & Company – ohne Gebühr pro Nutzer.": "{v0} is for {v1} user(s). For more users, switch to Growth, with no per-user fee.",
+  "{v0} ist für {v1} Nutzer. Für mehr Nutzer wechsle auf Cloud Team & Company – ohne Gebühr pro Nutzer.": "{v0} is for {v1} user(s). For more users, switch to Cloud Team & Company, with no per-user fee.",
   "Diese E-Mail-Adresse hat schon ein Konto": "This email address already has an account",
   "Bitte mindestens einen Sub-Account auswählen": "Please choose at least one sub-account",
   "Nutzer nicht gefunden": "User not found",
@@ -4880,6 +4880,11 @@ export const ERRORS_EN: Record<string, string> = {
   "Das Muster „{v0}“ ist zu allgemein – mindestens drei feste Zeichen, z. B. *mein-modell*.": "The pattern “{v0}” is too general; at least three fixed characters, e.g. *my-model*.",
   "jährlich": "yearly",
   "monatlich": "monthly",
+  "Die Übersetzungen gehören zu einer anderen Version, aktuell ist Version {v0}": "The translations belong to another version; the current one is version {v0}",
+  "Keine Übersetzungen angegeben": "No translations given",
+  "Unbekannte Sprache: {v0}": "Unknown language: {v0}",
+  "Der Text ist zu lang ({v0})": "The text is too long ({v0})",
+  "Übersetzung {v0}: Hinweis, Titel, Zeile mit Version {v1} oder Text fehlt": "Translation {v0}: the note, the title, the line with version {v1} or the text is missing",
 };
 
 /** The English text of a German error message; unknown messages stay as they are. */

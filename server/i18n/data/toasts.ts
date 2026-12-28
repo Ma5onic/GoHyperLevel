@@ -6,6 +6,7 @@ import type { DataDict } from '../data.js';
  * (canvas-integrations.ts). Keys: the German texts in those files; see server/i18n/data.ts.
  */
 export const TOAST_TEXTS: DataDict = {
+  name: 'TOAST_TEXTS',
   en: {
     'Als Entwurf angelegt – noch nicht aktiv. Prüfen, testen und dann aktivieren.': 'Created as a draft and not active yet. Check it, test it, then activate it.',
     'Als Entwurf des Workflows gespeichert – veröffentlichen im Editor, wenn alles stimmt.': "Saved as the workflow's draft. Publish it in the editor when everything is right.",

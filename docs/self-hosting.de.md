@@ -18,8 +18,9 @@ Alle Variablen sind optional außer `PGHL_BASE_URL`; vieles lässt sich auch in 
 | `PGHL_DATA_DIR` | Datenbank, Uploads, Schlüssel (Standard `./data`, im Container `/data`) |
 | `PORT`, `PGHL_PORT` | Port (Standard 4700) |
 | `PGHL_HOST`, `PGHL_WEB_DIR` | Lausch-Adresse (Standard `127.0.0.1`, mit `PGHL_BEHIND_PROXY=1` `0.0.0.0`) und Ordner der gebauten Oberfläche (Standard `./dist-web`) |
-| `PGHL_BEHIND_PROXY=1` | Auf `0.0.0.0` lauschen und `X-Forwarded-For` vertrauen (hinter Traefik/Caddy) |
+| `PGHL_BEHIND_PROXY=1` | Auf `0.0.0.0` lauschen und die Besucher-Adresse aus `X-Forwarded-For` lesen, wenn die Verbindung von einem vertrauten Proxy kommt (hinter Traefik/Caddy) |
 | `PGHL_PROXY_HOPS` | Wie viele Proxys `X-Forwarded-For` ergänzen (Standard 1; 2 z. B. mit Cloudflare vor Traefik). Die Besucher-Adresse ist der Eintrag, den der eigene Proxy angehängt hat – nie ein vom Browser mitgeschickter |
+| `PGHL_TRUSTED_PROXIES` | Wessen `X-Forwarded-For` zählt: IP-Adressen und CIDR-Netze, durch Kommas getrennt (z. B. `203.0.113.10, 10.0.0.0/8`). Standard: Loopback und private Netze, also ein Proxy auf demselben Host oder im selben Docker-Netz. Nur nötig, wenn dein Proxy mit einer öffentlichen Adresse ankommt; die Liste ersetzt den Standard. Von allen anderen wird der Header ignoriert |
 | `PGHL_TICK_MS` | Takt für Wartezeiten, Erinnerungen, geplante Kampagnen und Abgleiche (Standard 15000; `0` = aus) |
 | `PGHL_VERSION`, `PGHL_BUILD` | Nur für Image-Bauer: Version, die Fehlermeldungen in der Diagnose nennen (Standard: `version` aus `package.json`), und eine Build-Kennung, die als `+<build>` angehängt wird ([docs/bug-reports.de.md](bug-reports.de.md)) |
 
@@ -62,9 +63,12 @@ Alle Variablen sind optional außer `PGHL_BASE_URL`; vieles lässt sich auch in 
 | `PGHL_HQ_LOCATION` | Cloud-Modus: Sub-Account des Betreibers (HQ), in dem jedes Kundenkonto als Kontakt und Deal in „Kunden (Cloud)“ mitläuft – Anmeldung, Testphase, Abo, Tarifwechsel, Mahnung, Kündigung; beim Löschen anonymisiert (leer = aus) – [docs/cloud.md](cloud.md#cloud--hq-crm-bridge) |
 | `PGHL_LANDING_LOCATION`, `PGHL_LANDING_FORM` | Warteliste der Landingpage: Sub-Account und Formular-ID, in die `POST /api/public/landing/waitlist` einträgt (leeres Formular = das neueste „Warteliste & Newsletter“; leerer Sub-Account = aus) – [docs/company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding) |
 | `PGHL_CLOUD_WAITLIST` | Warteliste statt Anmeldung: `1` = an (auch mit Stripe, und auf der Startseite ohne Cloud-Modus), `0` = aus; leer = an, solange der Cloud-Modus keinen Stripe-Schlüssel hat. Dann legt niemand ein Konto an oder bezahlt etwas; `/cloud`, `/start` und die Startseite zeigen Selbst-Hosting und das Wartelisten-Formular – [docs/cloud.md](cloud.md#waitlist-mode) |
+| `PGHL_CLOUD_WAITLIST_KEEP_DAYS` | Löscht einen Wartelisten-Eintrag so viele Tage nach seiner Startnachricht; leer = nie |
+| `PGHL_CLOUD_CONTACT` | `1` = Kontaktformular unter `/cloud/contact`, geht per E-Mail an die Support-Adresse ([cloud.md](cloud.md#contact-form)); ab Werk aus |
 | `PGHL_CLOUD_STRIPE_SECRET_KEY`, `PGHL_CLOUD_STRIPE_WEBHOOK_SECRET` | Cloud-Modus: Stripe-Zugang des Betreibers; wird einmal übernommen, solange unter *Agentur → SaaS → Einstellungen* nichts steht |
 | `PGHL_LANDING=1` | Öffentliche Startseite des Projekts (gohyperlevel.com) unter `/` (Englisch), `/de`, `/vergleich`, `/vergleich/highlevel` und `/sitemap.xml` – nur auf der eigenen Adresse (`PGHL_BASE_URL`); jede andere Domain (Kunden-Login, Cloud-Subdomain) bleibt bei der App. Standard aus: dann ist `/` die Web-App – [docs/landing.md](landing.md) |
 | `PGHL_LANDING_HOSTS` | Weitere Hosts mit Startseite, durch Komma getrennt (z. B. `gohyperlevel.de`); die eigene Adresse und ihr `www.`-Partner gehören immer dazu |
+| `PGHL_LANDING_HL_EXTRA=1` | Der längere Vergleich mit HighLevel unter `/vergleich/highlevel` (Englisch, Deutsch, Französisch, Portugiesisch, Spanisch); ohne Angabe aus |
 | `PGHL_LANDING_IMPRESSUM_URL`, `PGHL_LANDING_PRIVACY_URL` | Impressum und Datenschutzerklärung der Startseite, wenn der Cloud-Modus aus ist (mit Cloud-Modus verlinkt sie `/cloud/legal/impressum` und `/cloud/legal/datenschutz`) |
 
 ### KI
@@ -138,6 +142,8 @@ Das Skript fragt Domain und Admin-E-Mail, erzeugt Passwort und `PGHL_SECRET`, sc
 npm ci && npm run build
 PGHL_BASE_URL=https://crm.example.com PGHL_BEHIND_PROXY=1 npm start
 ```
+
+Seit 1.1.0 braucht der Bau allein für Node rund 3 GB Arbeitsspeicher, der Server sollte also mindestens 4 GB haben. Der Betrieb braucht viel weniger: Auf kleineren Servern das fertige Image nehmen (`docker compose pull && docker compose up -d`), dort wird nichts gebaut.
 
 Davor einen Reverse-Proxy mit HTTPS (Caddy: `crm.example.com { reverse_proxy 127.0.0.1:4700 }`) und als Dienst starten (systemd, pm2).
 

@@ -18,7 +18,7 @@ import {
   type FairUse,
   type PlanKey,
 } from '../services/cloud.js';
-import { ACCEPTED_DOCS, DEFAULT_LEGAL, LEGAL_DOCS, fillLegal, legalHash, type LegalDoc } from '../services/cloud-legal.js';
+import { ACCEPTED_DOCS, DEFAULT_LEGAL, LEGAL_DOCS, fillLegal, legalHash, type LegalDoc, type LegalTranslation } from '../services/cloud-legal.js';
 import { waitlistReason, type WlReason } from '../services/cloud-waitlist.js';
 import { composeMail, type MailKind, type MailVars } from '../services/cloud-mail.js';
 import { deliverEmail } from '../services/messaging.js';
@@ -251,10 +251,18 @@ export const PHASE_LABEL: Record<Phase, string> = { trial: 'Testphase', active: 
 // --- links and mails ------------------------------------------------------------------------------------------------
 
 export const cloudBrand = (app: App) => getBranding(app).name || 'HyperLevel';
+/** A name as Stripe allows it on a card statement (5 to 22 plain characters with a letter); '' when nothing usable is left. */
+export function statementDescriptor(name: string): string {
+  const d = name.normalize('NFKD').replace(/[^A-Za-z0-9 .&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 22).trim().toUpperCase();
+  return d.length >= 5 && /[A-Z]/.test(d) ? d : '';
+}
 export const cloudSupport = (app: App) => cloudSettings(app).support_email || getBranding(app).support_email || cloudSettings(app).operator.email || '';
+/** The contact form (modules/cloud-contact.ts): the switch, and an address to deliver to – without one the page does not exist. */
+export const cloudContactOn = (app: App) => String(process.env.PGHL_CLOUD_CONTACT ?? '').trim() === '1' && cloudEnabled(app) && !!cloudSupport(app);
 export const appLink = (app: App, path = '') => `${app.baseUrl()}${path}`;
 export const billingLink = (app: App) => appLink(app, '/app/settings/cloud');
-export const fmtDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
+export const fmtDay = (iso: string | null | undefined, lang: 'de' | 'en' = 'de') =>
+  iso ? new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', lang === 'en' ? { timeZone: 'Europe/Berlin', day: 'numeric', month: 'long', year: 'numeric' } : { timeZone: 'Europe/Berlin' }) : '';
 
 /** The sub-account the system mails go out of: the operator's choice, the SaaS one, else the oldest non-tenant sub-account. */
 export function mailSender(app: App) {
@@ -267,8 +275,32 @@ export function mailSender(app: App) {
   return row ? app.location(row.id) : undefined;
 }
 
+/** A sender that really sends: the default provider "log" only stores the mail, so nobody would get it (a test mailer counts). */
+export function cloudMailReady(app: App): boolean {
+  if (app.services.cloudMailer) return true;
+  const p = mailSender(app)?.settings.email?.provider;
+  return !!p && p !== 'log';
+}
+
+/**
+ * Tells the operator's admins by mail – a new waitlist entry, a new customer. Only with a sender that really sends; never throws.
+ * Push notifications reach only admins who switched them on in a browser, so this is the way that always arrives.
+ */
+export function mailOperators(app: App, o: { subject: string; lines: string[]; link?: string; button?: string }): void {
+  if (!cloudMailReady(app)) return;
+  const to = app.db.all<{ email: string }>(`SELECT email FROM users WHERE role = 'admin' AND email <> ''`).map((r) => r.email);
+  for (const addr of to)
+    void sendCloudMail(app, 'notice', addr, { subject: o.subject, lines: o.lines, link: o.link, button: o.button }).catch((e: Error) => console.error('[cloud] operator mail', e.message));
+}
+
+/** The mail language of a tenant: English for everyone who signed up in English or Spanish. */
+export function tenantMailLang(app: App, tenantId: string): 'de' | 'en' {
+  const l = app.db.get<{ lang: string }>('SELECT lang FROM cloud_tenants WHERE id = ?', tenantId)?.lang ?? 'de';
+  return l === 'de' ? 'de' : 'en';
+}
+
 /** Sends one system mail; with `dedupe` (tenant + key) each reminder goes out once. Returns what happened. */
-export async function sendCloudMail(app: App, kind: MailKind, to: string, vars: Partial<MailVars> = {}, o: { tenantId?: string; dedupe?: string } = {}): Promise<string> {
+export async function sendCloudMail(app: App, kind: MailKind, to: string, vars: Partial<MailVars> = {}, o: { tenantId?: string; dedupe?: string; lang?: 'de' | 'en' } = {}): Promise<string> {
   if (!to) return 'no_recipient';
   if (o.tenantId && o.dedupe && !app.db.run('INSERT OR IGNORE INTO cloud_mails (tenant_id, kind, ref, sent_at) VALUES (?, ?, ?, ?)', o.tenantId, kind, o.dedupe, now()).changes) return 'duplicate';
   if (kind === 'trial_ending') tapCloudEvent(app, o.tenantId ?? null, 'trial_ending', String(vars.trial_end ?? ''));
@@ -279,7 +311,9 @@ export async function sendCloudMail(app: App, kind: MailKind, to: string, vars: 
     logCloudEvent(app, o.tenantId ?? null, 'mail_failed', `${kind}: kein Absender-Sub-Account`);
     return 'no_sender';
   }
-  const m = composeMail(kind, { brand: cloudBrand(app), support: cloudSupport(app), ...vars });
+  // The customer's language: given, else the one stored on the tenant at signup (German for everyone before 1.0.81).
+  const lang = o.lang ?? (o.tenantId ? tenantMailLang(app, o.tenantId) : 'de');
+  const m = composeMail(kind, { brand: cloudBrand(app), support: cloudSupport(app), ...vars }, lang);
   try {
     await (app.services.cloudMailer ?? deliverEmail)(sender, { to, subject: m.subject, text: m.text, html: m.html });
     return 'sent';
@@ -317,8 +351,15 @@ export function setLegal(app: App, doc: LegalDoc, body: string, by: string): Leg
   return legalCurrent(app, doc);
 }
 
+export type LegalLangRow = LegalTranslation & { doc: LegalDoc; version: number; lang: string };
+/** The stored translations of exactly this version; a new German version starts without any. */
+export const legalLangs = (app: App, row: Pick<LegalRow, 'doc' | 'version'>): string[] =>
+  app.db.all<{ lang: string }>('SELECT lang FROM cloud_legal_langs WHERE doc = ? AND version = ?', row.doc, row.version).map((r) => r.lang);
+export const legalTranslation = (app: App, row: Pick<LegalRow, 'doc' | 'version'>, lang: string): LegalLangRow | undefined =>
+  app.db.get<LegalLangRow>('SELECT * FROM cloud_legal_langs WHERE doc = ? AND version = ? AND lang = ?', row.doc, row.version, lang);
+
 /** A document with its placeholders filled in (the customer's company when known). */
-export function legalText(app: App, row: LegalRow, o: { company?: string; email?: string } = {}): string {
+export function legalText(app: App, row: Pick<LegalRow, 'body' | 'version' | 'created_at'>, o: { company?: string; email?: string } = {}): string {
   const s = cloudSettings(app);
   return fillLegal(row.body, {
     operator: s.operator,
@@ -551,6 +592,16 @@ export const cloudModule: Module = {
       CREATE INDEX cloud_invoices_tenant ON cloud_invoices(tenant_id, created);
       `,
     ],
+    // The language of the sign-up and of the customer (pages, system mails, Stripe Checkout); German for everyone before.
+    ['002-lang', `ALTER TABLE cloud_signups ADD COLUMN lang TEXT NOT NULL DEFAULT 'de'; ALTER TABLE cloud_tenants ADD COLUMN lang TEXT NOT NULL DEFAULT 'de';`],
+    // Translations of the operator's legal texts, tied to the German version they translate.
+    [
+      '003-legal-langs',
+      `CREATE TABLE cloud_legal_langs (
+        doc TEXT NOT NULL, version INTEGER NOT NULL, lang TEXT NOT NULL, title TEXT NOT NULL, note TEXT NOT NULL, meta TEXT NOT NULL,
+        body TEXT NOT NULL, created_at TEXT NOT NULL, created_by TEXT NOT NULL DEFAULT '', PRIMARY KEY (doc, version, lang)
+      );`,
+    ],
   ],
   register(app) {
     if (!cloudEnabled(app)) return;
@@ -578,6 +629,14 @@ export const cloudModule: Module = {
     app.services.domainReserved = (domain: string, ctx?: { user?: { role?: string } }): boolean => {
       const cd = cloudSettings(app).cloud_domain;
       return !!cd && (domain === cd || domain.endsWith(`.${cd}`)) && ctx?.user?.role !== 'admin';
+    };
+
+    // The cloud's own plans in Stripe: amounts are net or gross exactly as the pricing page says, and the card statement shows the brand
+    // (one Stripe account can serve several shops). The SaaS plans of agencies stay as they are.
+    app.services.cloudStripeExtras = (planId: string) => {
+      if (!PLAN_KEYS.some((k) => planIdOf(k) === planId)) return undefined;
+      const note = cloudSettings(app).price_note;
+      return { tax_behavior: note === 'net' ? 'exclusive' : note === 'gross' ? 'inclusive' : '', statement_descriptor: statementDescriptor(cloudBrand(app)) };
     };
 
     app.services.cloud = {

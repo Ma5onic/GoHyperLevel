@@ -1,4 +1,5 @@
 import type { DataLang } from './data.js';
+import { spokenOf } from './lang.js';
 import { makeTranslator } from './translate.js';
 
 /**
@@ -7,8 +8,12 @@ import { makeTranslator } from './translate.js';
  * „3 Kontakte gelöscht“ or „2 Kontakte: Tag „VIP“ hinzugefügt“, and notices. They stay German in the database and are
  * translated when they leave the server (headers of the pop-up, history list, undo answers). Titles stay as they are.
  */
+/** The languages with their own words here; every other interface language reads English. */
+type UndoLang = 'en' | 'es';
+const wordsIn = (lang: DataLang): UndoLang => (spokenOf(lang) === 'es' ? 'es' : 'en');
+
 type Words = { one: string; many: string };
-const NOUNS: Record<string, Record<DataLang, Words>> = {
+const NOUNS: Record<string, Record<UndoLang, Words>> = {
   Aufgabe: { en: { one: 'Task', many: 'tasks' }, es: { one: 'Tarea', many: 'tareas' } },
   Kontakt: { en: { one: 'Contact', many: 'contacts' }, es: { one: 'Contacto', many: 'contactos' } },
   Notiz: { en: { one: 'Note', many: 'notes' }, es: { one: 'Nota', many: 'notas' } },
@@ -42,9 +47,9 @@ const PLURALS: Record<string, string> = {
   'Canvas-Boards': 'Canvas-Board', 'Custom Values': 'Custom Value', Gesprächsleitfäden: 'Gesprächsleitfaden', Kontaktfelder: 'Kontaktfeld',
   'Tag-Kategorien': 'Tag-Kategorie', 'Wiki-Seiten': 'Wiki-Seite',
 };
-const RECORDS: Record<DataLang, string> = { en: 'records', es: 'registros' };
+const RECORDS: Record<UndoLang, string> = { en: 'records', es: 'registros' };
 
-const VERBS: Record<string, Record<DataLang, string>> = {
+const VERBS: Record<string, Record<UndoLang, string>> = {
   geändert: { en: 'changed', es: 'modificado' },
   gelöscht: { en: 'deleted', es: 'eliminado' },
   verschoben: { en: 'moved', es: 'movido' },
@@ -78,15 +83,15 @@ const VERBS: Record<string, Record<DataLang, string>> = {
   'Nicht-stören geändert': { en: '“Do not disturb” changed', es: '«No molestar» cambiado' },
   'Zuständigen entfernt': { en: 'owner removed', es: 'responsable quitado' },
 };
-const TAG_ADDED: Record<DataLang, string> = { en: 'tag “{t}” added', es: 'etiqueta «{t}» añadida' };
-const TAG_REMOVED: Record<DataLang, string> = { en: 'tag “{t}” removed', es: 'etiqueta «{t}» quitada' };
-const STAGE: Record<DataLang, string> = { en: '→ stage “{t}”', es: '→ etapa «{t}»' };
-const PREFIX: Record<string, Record<DataLang, string>> = { Rückgängig: { en: 'Undone', es: 'Deshecho' }, Wiederholt: { en: 'Redone', es: 'Rehecho' } };
-const MERGED: Record<string, Record<DataLang, string>> = { Kontakte: { en: 'Contacts merged', es: 'Contactos fusionados' }, Firmen: { en: 'Companies merged', es: 'Empresas fusionadas' } };
-const QUOTE: Record<DataLang, [string, string]> = { en: ['“', '”'], es: ['«', '»'] };
+const TAG_ADDED: Record<UndoLang, string> = { en: 'tag “{t}” added', es: 'etiqueta «{t}» añadida' };
+const TAG_REMOVED: Record<UndoLang, string> = { en: 'tag “{t}” removed', es: 'etiqueta «{t}» quitada' };
+const STAGE: Record<UndoLang, string> = { en: '→ stage “{t}”', es: '→ etapa «{t}»' };
+const PREFIX: Record<string, Record<UndoLang, string>> = { Rückgängig: { en: 'Undone', es: 'Deshecho' }, Wiederholt: { en: 'Redone', es: 'Rehecho' } };
+const MERGED: Record<string, Record<UndoLang, string>> = { Kontakte: { en: 'Contacts merged', es: 'Contactos fusionados' }, Firmen: { en: 'Companies merged', es: 'Empresas fusionadas' } };
+const QUOTE: Record<UndoLang, [string, string]> = { en: ['“', '”'], es: ['«', '»'] };
 
 /** Notices shown under the pop-up (what an undo cannot take back). */
-const NOTICES: Record<DataLang, Record<string, string>> = {
+const NOTICES: Record<UndoLang, Record<string, string>> = {
   en: {
     'Die Automation „{v0}“ kann darauf reagiert haben (z. B. E-Mail oder SMS) – bereits Gesendetes lässt sich nicht zurückholen; nur die Daten werden zurückgesetzt.':
       'The automation “{v0}” may have reacted to this (for example an email or SMS). What was already sent cannot be taken back; only the data is reset.',
@@ -128,7 +133,7 @@ const ES_FEMININE = /^(tareas|notas|empresas|oportunidades|citas|conversaciones|
 const esPlural = (v: string, words: string) =>
   /^(estado|etiquetas|«|sin |pasado|con )/.test(v) ? v : v.replace(/[^\s]+/g, (w) => (ES_PARTICIPLE.test(w) ? (ES_FEMININE.test(words) ? `${w.slice(0, -1)}as` : `${w}s`) : w));
 
-function verb(v: string, lang: DataLang): string {
+function verb(v: string, lang: UndoLang): string {
   const exact = VERBS[v]?.[lang];
   if (exact) return exact;
   const stage = /^→ Stufe „([\s\S]*)“$/.exec(v);
@@ -143,8 +148,9 @@ function verb(v: string, lang: DataLang): string {
   return v; // "→ <status>" of a task and unknown verbs stay as they are
 }
 
-export function undoText(text: string, lang: DataLang | null): string {
-  if (!lang || !text) return text;
+export function undoText(text: string, wanted: DataLang | null): string {
+  if (!wanted || !text) return text;
+  const lang = wordsIn(wanted);
   const prefix = /^(Rückgängig|Wiederholt): ([\s\S]+)$/.exec(text);
   if (prefix) return `${PREFIX[prefix[1]][lang]}: ${undoText(prefix[2], lang)}`;
   const merged = /^(Kontakte|Firmen) zusammengeführt: ([\s\S]+)$/.exec(text);

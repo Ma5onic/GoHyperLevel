@@ -40,6 +40,8 @@ export default {
   'Unbekannter Bereich.': 'Unknown area.',
   // company
   Firmenname: 'Company name',
+  'Sprache der Kundenseiten': 'Language of the customer pages',
+  'Buchungsseiten, Bewertungen und Verträge, die deine Kunden sehen': 'Booking pages, reviews and contracts your customers see',
   Zeitzone: 'Time zone',
   'Standardwährung (neue Deals, Summen)': 'Default currency (new deals, totals)',
   'Automatisch: {name}': 'Automatic: {name}',
@@ -376,4 +378,11 @@ export default {
   'Mit Microsoft (Outlook) verbinden': 'Connect with Microsoft (Outlook)',
   // accessibility: names of controls without a visible label
   Feldtyp: 'Field type',
+  'text': 'text',
+  'textarea': 'multi-line',
+  'number': 'number',
+  'date': 'date',
+  'select': 'choice',
+  'checkbox': 'checkbox',
+  'url': 'URL',
 } satisfies Catalog;
