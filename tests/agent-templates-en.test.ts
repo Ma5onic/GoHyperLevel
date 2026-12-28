@@ -22,6 +22,7 @@ describe('agent templates in English', () => {
     expect(en.status).toBe(200);
     expect(en.data.name).toBe('Sales assistant');
     expect(en.data.starters[0]).toBe('Which deals should I work on today?');
+    // the instructions follow the server's prompt language (German here, PGHL_LANGUAGE unset), not the browser's
     expect(en.data.instructions).toMatch(/^Du unterstützt/);
     const gallery = await t.api.get('/api/agents/templates', { 'x-pghl-lang': 'en' });
     expect(gallery.data.find((x: any) => x.key === 'support').starters[0]).toBe('Which tickets are urgent?');
@@ -33,5 +34,6 @@ describe('agent templates in English', () => {
     const after = await t.api.get(`/api/agents/${de.data.id}`);
     expect(after.data).toMatchObject({ name: 'Support agent', starters: ['Which tickets are urgent?', 'Answer the open request I am looking at', "Summarize this week's complaints"] });
     expect(after.data.description).toMatch(/^Answers customer/);
+    expect(after.data.instructions).toMatch(/^You help with customer enquiries/);
   }, 60_000);
 });

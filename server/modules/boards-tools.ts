@@ -6,6 +6,7 @@ import { LIMITS, parseSpec } from '../services/boards-model.js';
 import type { BoardRow } from '../services/boards-store.js';
 import { localizeBoardData } from '../services/boards-data-i18n.js';
 import { dataLang } from '../i18n/data.js';
+import { pl } from '../i18n/agent-prompt.js';
 import type { Tool } from './mcp.js';
 
 /**
@@ -139,11 +140,15 @@ export const boardsToolsModule: Module = {
       (i: { user: any; locationId: string; automatic: boolean }) =>
         i.automatic
           ? ''
-          : [
+          : pl([
               '# Living Boards',
               'Boards sind Arbeitsbereiche aus Widgets (Kennzahlen, Diagramme, Listen, Pipeline, Termine, Aufgaben …), persönlich oder geteilt. Soll ein Board geändert werden („zeig mir oben die offenen Deals“, „mach die Umsatzkurve größer“): ghl_board_list → ghl_board_get (ids, Version) → ghl_board_widgets (Typen und Felder) → ghl_board_apply_patch. Prüfe unsichere Patches erst mit dry_run und beschreibe der Person in einem Satz, was sich ändert. Jede Änderung ist eine Version; in der Oberfläche macht „Rückgängig“ sie sofort zurück.',
               'Einbettungen (embed) und Schnellaktions-Knöpfe (actions) berühren die Außenwelt: frage die Person vorher und setze erst dann confirm_external. Kann kein Widget den Wunsch erfüllen, erfinde nichts – schlage vor, ein passendes Widget in der Werkstatt bauen zu lassen (Plugins können Widgets liefern).',
-            ].join('\n'),
+            ].join('\n'), [
+              '# Living Boards',
+              'Boards are workspaces made of widgets (key figures, charts, lists, pipeline, appointments, tasks …), personal or shared. If a board should change ("show me the open deals at the top", "make the revenue curve bigger"): ghl_board_list → ghl_board_get (ids, version) → ghl_board_widgets (types and fields) → ghl_board_apply_patch. Check uncertain patches with dry_run first and tell the person in one sentence what changes. Every change is a version; "Undo" in the interface reverts it at once.',
+              'Embeds (embed) and quick-action buttons (actions) touch the outside world: ask the person first and only then set confirm_external. If no widget can do what is wanted, do not make anything up; suggest having a suitable widget built in the Workshop (plugins can supply widgets).',
+            ].join('\n')),
     ];
 
     // --- native app (bearer ghm_…): read only --------------------------------------------------------------------------------

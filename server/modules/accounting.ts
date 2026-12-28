@@ -23,7 +23,7 @@ import {
 } from '../services/acc-ledger.js';
 import { summary, cleanRange } from '../services/acc-reports.js';
 import { TAX_CODE_LIST } from '../services/acc-vat.js';
-import { ACCOUNTING_TEXTS } from '../i18n/data/accounting.js';
+import { ACCOUNTING_TEXTS, accountNames } from '../i18n/data/accounting.js';
 import { dataLang, dataText, localizeData } from '../i18n/data.js';
 import { sealSecret } from '../core/secrets.js';
 import type { Tool } from './mcp.js';
@@ -342,10 +342,14 @@ export const accountingModule: Module = {
       if (q) (where.push('(a.number LIKE ? OR a.name LIKE ?)'), params.push(`${q}%`, `%${q}%`));
       if (type && TYPES.includes(type as AccType)) (where.push('a.type = ?'), params.push(type));
       if (ctx.query.get('active') === '1') where.push('a.active = 1');
-      return db.all(
-        `SELECT a.*, (SELECT COUNT(*) FROM acc_lines l WHERE l.location_id = a.location_id AND l.account = a.number) AS lines
-         FROM acc_accounts a WHERE ${where.join(' AND ')} ORDER BY a.number LIMIT 1000`,
-        ...params,
+      // the seeded accounts by their name in the app's language; the database (and the DATEV export) keeps DATEV's German names
+      return accountNames(
+        db.all(
+          `SELECT a.*, (SELECT COUNT(*) FROM acc_lines l WHERE l.location_id = a.location_id AND l.account = a.number) AS lines
+           FROM acc_accounts a WHERE ${where.join(' AND ')} ORDER BY a.number LIMIT 1000`,
+          ...params,
+        ),
+        dataLang(ctx.req),
       );
     });
     router.post('/api/accounting/accounts', 'location', (ctx) => {

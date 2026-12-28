@@ -15,7 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { loadConfig } from '../config.js';
 import { CONTENT_EN } from '../i18n/content-en.js';
 import { contentLang, ct, type ContentLang } from '../i18n/content.js';
-import { AGENT_TEMPLATE_TEXTS } from '../i18n/data/templates-agents.js';
+import { AGENT_INSTRUCTIONS_EN, AGENT_TEMPLATE_TEXTS } from '../i18n/data/templates-agents.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -141,7 +141,7 @@ try {
   const agentNames: Record<string, string> = { Assistent: ASSISTANT, 'KI-Assistent': lang === 'es' ? 'Asistente de IA' : 'AI assistant', ...AGENT_TEMPLATE_TEXTS[lang] };
   if (hasTable('agents')) {
     const texts = AGENT_TEMPLATE_TEXTS[lang] as Record<string, string>;
-    for (const a of db.prepare('SELECT id, name, description, starters FROM agents').all() as any[]) {
+    for (const a of db.prepare('SELECT id, name, description, instructions, starters FROM agents').all() as any[]) {
       const name = Object.hasOwn(agentNames, a.name) ? agentNames[a.name] : null;
       if (name && name !== a.name) {
         changes.push(`AI agent "${a.name}" → "${name}"`);
@@ -151,6 +151,11 @@ try {
       if (a.description && Object.hasOwn(texts, a.description)) {
         changes.push(`AI agent "${name ?? a.name}": description`);
         run('UPDATE agents SET description = ? WHERE id = ?', texts[a.description], a.id);
+      }
+      // a template's instructions never changed: the prompt in English (en and es; the model answers in the app's language)
+      if (a.instructions && Object.hasOwn(AGENT_INSTRUCTIONS_EN, a.instructions)) {
+        changes.push(`AI agent "${name ?? a.name}": instructions`);
+        run('UPDATE agents SET instructions = ? WHERE id = ?', AGENT_INSTRUCTIONS_EN[a.instructions], a.id);
       }
       const starters = json(a.starters);
       if (Array.isArray(starters) && starters.some((x) => typeof x === 'string' && Object.hasOwn(texts, x))) {

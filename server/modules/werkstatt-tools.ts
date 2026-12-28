@@ -3,6 +3,7 @@ import { HttpError } from '../core/http.js';
 import { NAMES, ROUTES } from '../services/werkstatt/names.js';
 import { loadPolicy, mayBuild } from '../services/werkstatt/policy.js';
 import type { Tool } from './mcp.js';
+import { promptEnglish } from '../i18n/agent-prompt.js';
 
 /**
  * MCP tools for the Werkstatt and the Marktplatz (also the HyperLevel Agent's tools, which uses every MCP tool):
@@ -280,6 +281,15 @@ export const werkstattToolsModule: Module = {
       (i: { user: any; locationId: string; automatic: boolean }) => {
         if (i.automatic || !mayBuild(loadPolicy(app), i.user, i.locationId).ok) return '';
         const admin = i.user?.role === 'admin';
+        if (promptEnglish())
+          return [
+            `# ${NAMES.plugins} (${NAMES.werkstatt})`,
+            `If the user voices a feature wish ("I would like …", "Can the system …?") that neither your tools nor existing features cover (e.g. "a traffic light for deals", "birthday reminders"), first check with ghl_list_plugins (scope "marktplatz") whether the ${NAMES.marktplatz} already has a suitable plugin, and then suggest ghl_install_plugin.`,
+            'If there is none, call ghl_build_from_wish (plan only, without confirm): the user confirms the call and then sees the plan as a card in the chat: what gets built, permissions, cost, model and thinking level. Never confirm the plan yourself: they confirm with the card\'s button (or say "yes, build it" explicitly in the chat). Afterwards write only one short sentence; the card shows the plan, progress and preview.',
+            'If the user wants to change something in a finished plugin ("make the colours darker"), call ghl_change_plugin with their wish and then sum up the change (diff) in two sentences; the old version stays, rolling back is possible.',
+            'If a tool reports that a top model is needed (minimum model), say so and name where the setting is (Settings → AI providers, under "Workshop"); do not build anything else as a substitute.',
+            ...(admin ? ['As an admin you also help with the life cycle: ghl_plugin_overview shows pending approvals and the plugins with their health; ghl_plugin_admin approves, rejects, has a review run, publishes, rolls back or switches off. Ask explicitly before each of these actions and give the review result first. Nothing is delivered automatically.'] : []),
+          ].join('\n');
         return [
           `# ${NAMES.plugins} (${NAMES.werkstatt})`,
           `Äußert der Nutzer einen Funktionswunsch („Ich hätte gern …“, „Kann das System …?“), den weder deine Werkzeuge noch vorhandene Funktionen abdecken (z. B. „eine Ampel für Deals“, „Geburtstags-Erinnerungen“), prüfe erst mit ghl_list_plugins (scope "marktplatz"), ob es im ${NAMES.marktplatz} schon ein passendes Plugin gibt, und schlage dann ghl_install_plugin vor.`,

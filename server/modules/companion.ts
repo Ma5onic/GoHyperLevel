@@ -15,6 +15,7 @@ import { aiConnections } from './ai-connections.js';
 import type { Tool } from './mcp.js';
 import { PUSH_KINDS } from './push.js';
 import { contentLang } from '../i18n/content.js';
+import { promptEnglish } from '../i18n/agent-prompt.js';
 import { spokenOf, LANG_NAME_DE } from '../i18n/lang.js';
 
 /**
@@ -260,12 +261,26 @@ export const companionModule: Module = {
       casual: 'Ton: locker und persönlich – du duzt die Person, kurze Sätze, gern mit einem freundlichen Wort.',
       formal: 'Ton: förmlich und sachlich – du siezt die Person, keine Umgangssprache.',
     };
+    const TONE_LINE_EN: Record<string, string> = {
+      casual: 'Tone: relaxed and personal; address the person informally (in languages that have it), short sentences, a friendly word now and then.',
+      formal: 'Tone: formal and matter-of-fact; address the person formally (in languages that have it), no slang.',
+    };
     app.services.agentPromptExtras = [
       ...(app.services.agentPromptExtras ?? []),
       (i: { user: User; locationId: string; automatic: boolean; source?: string }) => {
         if (i.automatic || !i.user?.id) return '';
         const p = prefsOf(i.user.id, i.locationId);
         const name = cleanName(nameOf(p, i.user, i.locationId), 40);
+        if (promptEnglish()) {
+          const toneEn = TONE_LINE_EN[p.tone] ?? '';
+          if (i.source !== 'focus') return toneEn ? ['# Tone', toneEn].join('\n') : '';
+          return [
+            '# Focus mode with Companion',
+            `The person talks to you in focus mode, often by voice, and hears your answer read aloud. They call you "${name}". Answer briefly and in spoken style: one to three sentences, without tables or long lists, unless they ask for details.`,
+            'Changes, sending, deleting and payments still go through the confirmation card on the screen: say in one sentence what you are preparing, and never claim something is done before the tool has reported it. A spoken yes is not a confirmation.',
+            ...(toneEn ? [toneEn] : []),
+          ].join('\n');
+        }
         const tone = TONE_LINE[p.tone] ?? '';
         if (i.source !== 'focus') return tone ? ['# Ton', tone].join('\n') : '';
         return [

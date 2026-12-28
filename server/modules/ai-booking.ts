@@ -11,6 +11,7 @@ import { getContact, logActivity, upsertContact, type Contact } from '../service
 import { sendToContact } from '../services/messaging.js';
 import { getConfig, hostNames } from '../services/teamcal-engine.js';
 import { managePage } from '../services/teamcal-pages.js';
+import { pl } from '../i18n/agent-prompt.js';
 
 /**
  * AI books appointments directly in chat (docs/booking.md#ai-books-appointments). The phone agent's booking logic
@@ -231,7 +232,10 @@ export const aiBookingModule: Module = {
       ...(app.services.agentPromptExtras ?? []),
       (i: { locationId: string }) =>
         bookableCalendars(app, i.locationId).length
-          ? 'Termine buchen: Wenn jemand einen Termin möchte, sieh mit ghl_booking_slots freie Zeiten nach, biete zwei, drei davon an und buche erst nach einer klaren Zusage mit ghl_book_appointment (contact_id des Kontakts). Die Bestätigung mit Links zum Verschieben und Absagen schickt das System selbst.'
+          ? pl(
+              'Termine buchen: Wenn jemand einen Termin möchte, sieh mit ghl_booking_slots freie Zeiten nach, biete zwei, drei davon an und buche erst nach einer klaren Zusage mit ghl_book_appointment (contact_id des Kontakts). Die Bestätigung mit Links zum Verschieben und Absagen schickt das System selbst.',
+              "Booking appointments: if someone wants an appointment, look up free times with ghl_booking_slots, offer two or three of them, and book only after a clear yes with ghl_book_appointment (the contact's contact_id). The system sends the confirmation with links to reschedule and cancel itself.",
+            )
           : '',
     ];
 

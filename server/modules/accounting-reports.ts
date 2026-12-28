@@ -5,7 +5,7 @@ import { buildExtf, encodeCp1252, parseExtf, EXTF_FIELDS } from '../services/acc
 import { datevBeleglinks, datevDocumentsArchive } from '../services/acc-datev-docs.js';
 import { chartMap, cleanDate, getEntry, getSettings, requireEnabled, todayYmd, trail, type EntryRow } from '../services/acc-ledger.js';
 import { bwa, cleanRange, euer, fiscalYearStart, openItems, susa, ustva } from '../services/acc-reports.js';
-import { ACCOUNTING_TEXTS } from '../i18n/data/accounting.js';
+import { ACCOUNTING_TEXTS, accountNames } from '../i18n/data/accounting.js';
 import { dataLang, localizeData } from '../i18n/data.js';
 import { actor } from './accounting.js';
 
@@ -13,8 +13,8 @@ import { actor } from './accounting.js';
 
 const money = moneyDe;
 const csv = semicolonCsv;
-/** Group names, tax lines and notes in the app's language (the account names under them stay as the chart has them). */
-const inLang = <T>(ctx: Ctx, out: T): T => localizeData(out, dataLang(ctx.req), ACCOUNTING_TEXTS, ['label', 'method', 'note', 'warnings', 'format']);
+/** Group names, tax lines, notes and the names of the seeded accounts in the app's language (the CSV and DATEV files stay German). */
+const inLang = <T>(ctx: Ctx, out: T): T => accountNames(localizeData(out, dataLang(ctx.req), ACCOUNTING_TEXTS, ['label', 'method', 'note', 'warnings', 'format']), dataLang(ctx.req));
 const file = (name: string, type: string, body: string | Buffer) => ({ __raw: true as const, status: 200, headers: { 'content-type': type, 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store' }, body });
 
 export const reportsModule: Module = {
@@ -44,7 +44,7 @@ export const reportsModule: Module = {
         exported(ctx, 'reports/susa', `${r.from} bis ${r.to}`);
         return file(`SuSa_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Konto', 'Bezeichnung', 'Anfangssaldo', 'Soll', 'Haben', 'Endsaldo'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
       }
-      return out;
+      return accountNames(out, dataLang(ctx.req));
     });
     router.get('/api/accounting/reports/bwa', 'location', (ctx) => {
       requireEnabled(app, ctx.locationId);

@@ -16,6 +16,7 @@ import { resolveRecord, routeRecord } from '../services/agent-context.js';
 import { dataLang, dataText, localizeErrors } from '../i18n/data.js';
 import { AGENT_TEXTS } from '../i18n/data/agent.js';
 import { PURPOSES } from './ai-assistant.js';
+import { pl, promptEnglish } from '../i18n/agent-prompt.js';
 
 /**
  * HyperLevel Agent (core): model connections per agency with per-sub-account override, the chat with
@@ -443,10 +444,11 @@ export const agentModule: Module = {
       const toolLog: RunResult['tools'] = [];
       const ui = o.ui;
       const contextNote = [
-        `[Kontext – nur zur Orientierung: ${formatInTz(new Date(), tz, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${tz})`,
-        ui?.label || ui?.route ? `; Seite: ${ui.label || ui.route}${ui.label && ui.route?.includes('/') ? ` (${ui.route})` : ''}` : '',
-        ui?.from ? `; geöffnet von: ${ui.from}` : '',
-        ui?.entity ? `; ausgewählt: ${ui.entity.type} „${String(ui.entity.label ?? '').slice(0, 80)}“ (ID ${ui.entity.id})` : '',
+        // in the prompt language (server/i18n/agent-prompt.ts)
+        `[${pl('Kontext – nur zur Orientierung', 'Context, for orientation only')}: ${formatInTz(new Date(), tz, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${tz})`,
+        ui?.label || ui?.route ? `; ${pl('Seite', 'page')}: ${ui.label || ui.route}${ui.label && ui.route?.includes('/') ? ` (${ui.route})` : ''}` : '',
+        ui?.from ? `; ${pl('geöffnet von', 'opened from')}: ${ui.from}` : '',
+        ui?.entity ? (promptEnglish() ? `; selected: ${ui.entity.type} "${String(ui.entity.label ?? '').slice(0, 80)}" (ID ${ui.entity.id})` : `; ausgewählt: ${ui.entity.type} „${String(ui.entity.label ?? '').slice(0, 80)}“ (ID ${ui.entity.id})`) : '',
         ']',
       ].join('');
       const purpose = o.automatic ? 'agent_auto' : 'agent';

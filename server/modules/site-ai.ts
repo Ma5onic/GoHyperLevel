@@ -44,6 +44,7 @@ import { pageUrl, renderPage } from '../services/site-render.js';
 import { formSpec, settingsOf, wireBlocks, type Wiring } from '../services/site-templates.js';
 import { PURPOSES } from './ai-assistant.js';
 import { dataLang, dataText, localizeData } from '../i18n/data.js';
+import { pl } from '../i18n/agent-prompt.js';
 import { SITE_AI_STATUS_TEXTS } from '../i18n/data/site-ai-status.js';
 import { AI_PROBLEM_TEXTS } from '../i18n/data/status.js';
 import { SITE_TEMPLATE_TEXTS } from '../i18n/data/templates-sites.js';
@@ -599,10 +600,13 @@ export const siteAiModule: Module = {
       (i: { automatic: boolean }) =>
         i.automatic
           ? ''
-          : [
+          : pl([
               '# Funnels & Websites mit KI',
               'Soll eine Landingpage, ein Funnel oder eine Website entstehen („bau mir eine Landingpage für …“): ghl_site_generate mit prompt (und page_type, goal, language, falls bekannt). Zeig der Person Plan, Seiten, Hinweise und Kosten; erst nach ihrem Okay mit apply=true – das legt einen unveröffentlichten Entwurf an, den sie im Editor prüft und selbst veröffentlicht. Erfinde keine Fakten, Preise oder Kundenstimmen.',
-            ].join('\n'),
+            ].join('\n'), [
+              '# Funnels & websites with AI',
+              'If a landing page, a funnel or a website should be made ("build me a landing page for …"): ghl_site_generate with prompt (and page_type, goal, language, if known). Show the person the plan, pages, notes and cost; only after their okay call it with apply=true, which creates an unpublished draft that they check in the editor and publish themselves. Do not make up facts, prices or testimonials.',
+            ].join('\n')),
     ];
     app.onTick(() => {
       db.run(`DELETE FROM site_ai_runs WHERE created_at < ? AND status = 'ok'`, new Date(Date.now() - 30 * 864e5).toISOString());

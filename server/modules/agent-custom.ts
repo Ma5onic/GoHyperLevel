@@ -8,7 +8,8 @@ import { MODEL_RE } from '../services/ai-presets.js';
 import { MODES, wrapToolOutput, type Mode } from '../services/agent-safety.js';
 import { TEMPLATES, templateByKey } from '../services/agent-templates.js';
 import { dataLang, localizeData } from '../i18n/data.js';
-import { AGENT_TEMPLATE_TEXTS } from '../i18n/data/templates-agents.js';
+import { AGENT_INSTRUCTIONS_EN, AGENT_TEMPLATE_TEXTS } from '../i18n/data/templates-agents.js';
+import { promptEnglish } from '../i18n/agent-prompt.js';
 import type { AgentConfig } from '../services/agent-runtime.js';
 import { callRoute } from '../services/mobile.js';
 import { getContact } from '../services/contacts.js';
@@ -320,9 +321,10 @@ export const agentCustomModule: Module = {
         const t = templateByKey(String(b.template));
         if (!t) throw bad('Vorlage nicht gefunden');
         const { key, suggestion: _s, knowledge, web_fetch, ...rest } = t;
-        // Name, description and starter buttons in the creator's language (the instructions stay German: the model reads them).
+        // Name, description and starter buttons in the creator's language; the instructions in the prompt language (the model reads them).
         const shown = localizeData({ name: rest.name, description: rest.description, starters: rest.starters }, dataLang(ctx.req), AGENT_TEMPLATE_TEXTS, ['name', 'description', 'starters']);
-        return create(u, ctx.locationId, { ...rest, ...shown, knowledge: { sources: knowledge, text: '' }, web_fetch: !!web_fetch, ...b, template: undefined }, key);
+        const instructions = promptEnglish() && Object.hasOwn(AGENT_INSTRUCTIONS_EN, rest.instructions) ? AGENT_INSTRUCTIONS_EN[rest.instructions] : rest.instructions;
+        return create(u, ctx.locationId, { ...rest, ...shown, instructions, knowledge: { sources: knowledge, text: '' }, web_fetch: !!web_fetch, ...b, template: undefined }, key);
       }
       return create(u, ctx.locationId, b);
     });
