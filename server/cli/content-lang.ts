@@ -140,11 +140,23 @@ try {
   const ASSISTANT = lang === 'es' ? 'Asistente' : 'Assistant';
   const agentNames: Record<string, string> = { Assistent: ASSISTANT, 'KI-Assistent': lang === 'es' ? 'Asistente de IA' : 'AI assistant', ...AGENT_TEMPLATE_TEXTS[lang] };
   if (hasTable('agents')) {
-    for (const a of db.prepare('SELECT id, name FROM agents').all() as any[]) {
+    const texts = AGENT_TEMPLATE_TEXTS[lang] as Record<string, string>;
+    for (const a of db.prepare('SELECT id, name, description, starters FROM agents').all() as any[]) {
       const name = Object.hasOwn(agentNames, a.name) ? agentNames[a.name] : null;
-      if (!name || name === a.name) continue;
-      changes.push(`AI agent "${a.name}" → "${name}"`);
-      run('UPDATE agents SET name = ? WHERE id = ?', name, a.id);
+      if (name && name !== a.name) {
+        changes.push(`AI agent "${a.name}" → "${name}"`);
+        run('UPDATE agents SET name = ? WHERE id = ?', name, a.id);
+      }
+      // a template's description and starter buttons that were never changed
+      if (a.description && Object.hasOwn(texts, a.description)) {
+        changes.push(`AI agent "${name ?? a.name}": description`);
+        run('UPDATE agents SET description = ? WHERE id = ?', texts[a.description], a.id);
+      }
+      const starters = json(a.starters);
+      if (Array.isArray(starters) && starters.some((x) => typeof x === 'string' && Object.hasOwn(texts, x))) {
+        changes.push(`AI agent "${name ?? a.name}": starter buttons`);
+        run('UPDATE agents SET starters = ? WHERE id = ?', JSON.stringify(starters.map((x) => (typeof x === 'string' && Object.hasOwn(texts, x) ? texts[x] : x))), a.id);
+      }
     }
   }
   // the assistant's name kept as the German default (personal choice, sub-account and agency default) and its wake phrase

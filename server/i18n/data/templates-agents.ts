@@ -2,8 +2,9 @@ import type { DataDict } from '../data.js';
 
 /**
  * AI agents, the template gallery "Vorlagen" (GET /api/agents/templates). Keys: the German names, descriptions and
- * suggested automations in server/services/agent-templates.ts; see server/i18n/data.ts. Instructions and starter prompts
- * are prompts for the AI model and stay German, as does the agent a template creates.
+ * suggested automations in server/services/agent-templates.ts; see server/i18n/data.ts. Instructions are prompts for the AI model
+ * and stay German. Starter prompts are buttons in the chat: an agent made from a template in another language gets them,
+ * its name and its description in that language (agent-custom.ts).
  */
 export const AGENT_TEMPLATE_TEXTS: DataDict = {
   name: 'AGENT_TEMPLATE_TEXTS',
@@ -30,6 +31,32 @@ export const AGENT_TEMPLATE_TEXTS: DataDict = {
     'Monatlich: Bericht „Datenqualität“ als Aufgabe.': 'Monthly: “Data quality” report as a task.',
     'Lead-Recherche': 'Lead research',
     'Recherchiert Firmen und Ansprechpartner auf deren Websites und ergänzt Kontakte und Firmen im CRM.': 'Researches companies and contact persons on their websites and completes contacts and companies in the CRM.',
+    // Starter prompts: the buttons in the agent's chat (also of an agent made from a template in English).
+    'Welche Deals sollte ich heute anfassen?': 'Which deals should I work on today?',
+    'Schreib ein Follow-up für den Kontakt, den ich offen habe': 'Write a follow-up for the contact I have open',
+    'Welche Leads sind seit 7 Tagen unbeantwortet?': 'Which leads have had no reply for 7 days?',
+    'Wie läuft die Pipeline diesen Monat?': 'How is the pipeline doing this month?',
+    'Welche Tickets sind dringend?': 'Which tickets are urgent?',
+    'Beantworte die offene Anfrage, die ich gerade sehe': 'Answer the open request I am looking at',
+    'Fasse die Beschwerden dieser Woche zusammen': "Summarize this week's complaints",
+    'Plane 3 Posts für nächste Woche': 'Plan 3 posts for next week',
+    'Mach aus dem neuesten Blog-Beitrag Social-Posts': 'Turn the latest blog post into social posts',
+    'Was haben wir diesen Monat schon gepostet?': 'What have we posted so far this month?',
+    'Was ist diese Woche überfällig?': 'What is overdue this week?',
+    'Schreib einen Statusbericht zum Projekt': 'Write a status report on the project',
+    'Welche Aufgaben haben keine Fälligkeit?': 'Which tasks have no due date?',
+    'Welche Rechnungen sind überfällig?': 'Which invoices are overdue?',
+    'Bereite Zahlungserinnerungen für alles über 14 Tage vor': 'Prepare payment reminders for everything over 14 days',
+    'Wie viel Umsatz kam diesen Monat rein?': 'How much revenue came in this month?',
+    'Wie lege ich eine Pipeline an?': 'How do I create a pipeline?',
+    'Zeig mir, wo ich Automationen baue': 'Show me where I build automations',
+    'Was sollte ich in der ersten Woche einrichten?': 'What should I set up in the first week?',
+    'Finde Kontakte ohne E-Mail und Telefon': 'Find contacts with no email or phone',
+    'Gibt es doppelte Kontakte?': 'Are there duplicate contacts?',
+    'Welche Deals bewegen sich seit 60 Tagen nicht?': "Which deals haven't moved in 60 days?",
+    'Recherchiere die Firma des Kontakts, den ich offen habe': 'Research the company of the contact I have open',
+    'Ergänze Branche und Größe für meine neuesten Firmen': 'Fill in industry and size for my newest companies',
+    'Was macht example.com?': 'What does example.com do?',
   },
   es: {
     'Vertriebs-Assistent': 'Asistente de ventas',
@@ -54,5 +81,30 @@ export const AGENT_TEMPLATE_TEXTS: DataDict = {
     'Monatlich: Bericht „Datenqualität“ als Aufgabe.': 'Cada mes: informe “Calidad de datos” como tarea.',
     'Lead-Recherche': 'Investigación de leads',
     'Recherchiert Firmen und Ansprechpartner auf deren Websites und ergänzt Kontakte und Firmen im CRM.': 'Investiga empresas y personas de contacto en sus sitios web y completa los contactos y las empresas en el CRM.',
+    'Welche Deals sollte ich heute anfassen?': '¿Qué deals debería trabajar hoy?',
+    'Schreib ein Follow-up für den Kontakt, den ich offen habe': 'Escribe un seguimiento para el contacto que tengo abierto',
+    'Welche Leads sind seit 7 Tagen unbeantwortet?': '¿Qué leads llevan 7 días sin respuesta?',
+    'Wie läuft die Pipeline diesen Monat?': '¿Cómo va el pipeline este mes?',
+    'Welche Tickets sind dringend?': '¿Qué tickets son urgentes?',
+    'Beantworte die offene Anfrage, die ich gerade sehe': 'Responde la consulta abierta que estoy viendo',
+    'Fasse die Beschwerden dieser Woche zusammen': 'Resume las quejas de esta semana',
+    'Plane 3 Posts für nächste Woche': 'Planifica 3 posts para la próxima semana',
+    'Mach aus dem neuesten Blog-Beitrag Social-Posts': 'Convierte la última entrada del blog en posts sociales',
+    'Was haben wir diesen Monat schon gepostet?': '¿Qué hemos publicado ya este mes?',
+    'Was ist diese Woche überfällig?': '¿Qué está vencido esta semana?',
+    'Schreib einen Statusbericht zum Projekt': 'Escribe un informe de estado del proyecto',
+    'Welche Aufgaben haben keine Fälligkeit?': '¿Qué tareas no tienen fecha de vencimiento?',
+    'Welche Rechnungen sind überfällig?': '¿Qué facturas están vencidas?',
+    'Bereite Zahlungserinnerungen für alles über 14 Tage vor': 'Prepara recordatorios de pago para todo lo que supere 14 días',
+    'Wie viel Umsatz kam diesen Monat rein?': '¿Cuántos ingresos entraron este mes?',
+    'Wie lege ich eine Pipeline an?': '¿Cómo creo un pipeline?',
+    'Zeig mir, wo ich Automationen baue': 'Muéstrame dónde creo automatizaciones',
+    'Was sollte ich in der ersten Woche einrichten?': '¿Qué debería configurar la primera semana?',
+    'Finde Kontakte ohne E-Mail und Telefon': 'Encuentra contactos sin email ni teléfono',
+    'Gibt es doppelte Kontakte?': '¿Hay contactos duplicados?',
+    'Welche Deals bewegen sich seit 60 Tagen nicht?': '¿Qué deals no se mueven desde hace 60 días?',
+    'Recherchiere die Firma des Kontakts, den ich offen habe': 'Investiga la empresa del contacto que tengo abierto',
+    'Ergänze Branche und Größe für meine neuesten Firmen': 'Completa sector y tamaño de mis empresas más recientes',
+    'Was macht example.com?': '¿A qué se dedica example.com?',
   },
 };

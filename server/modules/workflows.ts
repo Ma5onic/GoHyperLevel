@@ -158,7 +158,7 @@ export const workflowsModule: Module = {
       const row = {
         id: id(),
         location_id: ctx.locationId,
-        name: str(ctx.body.name, 'Name') || recipe?.name || 'Neuer Workflow',
+        name: str(ctx.body.name, 'Name') || dataText(recipe?.name || 'Neuer Workflow', dataLang(ctx.req), LABEL_TEXTS),
         status: 'draft',
         trigger,
         steps: cleanSteps(recipe?.steps ?? ctx.body.steps ?? []),

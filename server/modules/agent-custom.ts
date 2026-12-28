@@ -311,8 +311,8 @@ export const agentCustomModule: Module = {
       const list = ctx.query.get('usable') === 'automation' ? rows.filter((a) => a.visibility !== 'private' || a.owner_id === u.id) : rows;
       return list.map((a) => out(a, u));
     });
-    // The gallery's name, description and suggestion in the web app's language; the agent a template creates stays German.
-    router.get('/api/agents/templates', 'location', (ctx) => localizeData(TEMPLATES, dataLang(ctx.req), AGENT_TEMPLATE_TEXTS, ['name', 'description', 'suggestion']));
+    // The gallery's name, description, starters and suggestion in the web app's language.
+    router.get('/api/agents/templates', 'location', (ctx) => localizeData(TEMPLATES, dataLang(ctx.req), AGENT_TEMPLATE_TEXTS, ['name', 'description', 'suggestion', 'starters']));
     router.post('/api/agents', 'location', (ctx) => {
       const u = needUser(ctx);
       const b = ctx.body ?? {};
@@ -320,7 +320,9 @@ export const agentCustomModule: Module = {
         const t = templateByKey(String(b.template));
         if (!t) throw bad('Vorlage nicht gefunden');
         const { key, suggestion: _s, knowledge, web_fetch, ...rest } = t;
-        return create(u, ctx.locationId, { ...rest, knowledge: { sources: knowledge, text: '' }, web_fetch: !!web_fetch, ...b, template: undefined }, key);
+        // Name, description and starter buttons in the creator's language (the instructions stay German: the model reads them).
+        const shown = localizeData({ name: rest.name, description: rest.description, starters: rest.starters }, dataLang(ctx.req), AGENT_TEMPLATE_TEXTS, ['name', 'description', 'starters']);
+        return create(u, ctx.locationId, { ...rest, ...shown, knowledge: { sources: knowledge, text: '' }, web_fetch: !!web_fetch, ...b, template: undefined }, key);
       }
       return create(u, ctx.locationId, b);
     });

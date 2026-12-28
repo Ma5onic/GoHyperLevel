@@ -6,7 +6,7 @@ import { confirmAsk, toast, toastError } from '../ui';
 import { can, useSession } from '../session';
 import { AutoTextarea, Avatar, EmbedCardView, EmojiMenu, Menu, Prose, RecordPicker, readAsDataUrl, refMarkdown, sizeLabel, timeOf, withLocation, type CardStore, type Person, type SlashItem } from './CollabKit';
 import { toolSummary } from '../agent/context';
-import { useT } from '../i18n';
+import { useLocale, useT } from '../i18n';
 
 /** Team-Chat building blocks: one message, the composer and the shared types. */
 
@@ -317,6 +317,7 @@ const UPLOAD = /^(image\/(png|jpeg|gif|webp)|application\/(pdf|zip)|text\/(plain
 export function Composer({ ch, threadId, people, groupMention, onPosted, onFocusFeed, placeholder, autoFocus }: { ch: Chan; threadId?: string; people: Person[]; groupMention?: boolean; onPosted: (msgs: Msg[]) => void; onFocusFeed?: () => void; placeholder?: string; autoFocus?: boolean }) {
   const t = useT('collab');
   const session = useSession();
+  const locale = useLocale();
   const key = `${ch.id}${threadId ? `:${threadId}` : ''}`;
   const [text, setText] = useState(() => drafts.get(key) ?? '');
   const [files, setFiles] = useState<Pending[]>([]);
@@ -341,9 +342,11 @@ export function Composer({ ch, threadId, people, groupMention, onPosted, onFocus
     else drafts.delete(key);
   };
 
+  // The server knows both names (/task = /aufgabe, /contact = /kontakt): the menu offers the one of the app's language.
+  const [taskCmd, contactCmd] = locale === 'de' ? ['/aufgabe', '/kontakt'] : ['/task', '/contact'];
   const slash: SlashItem[] = [
-    ...(can(session, 'contacts') ? [{ key: 'aufgabe', label: '/aufgabe', sub: t('Aufgabe anlegen – „… morgen @Person“'), insert: '/aufgabe ' }] : []),
-    ...(can(session, 'contacts') ? [{ key: 'kontakt', label: '/kontakt', sub: t('Kontakt als Karte teilen'), insert: '/kontakt ' }] : []),
+    ...(can(session, 'contacts') ? [{ key: 'aufgabe', label: taskCmd, sub: t('Aufgabe anlegen – „… morgen @Person“'), insert: `${taskCmd} ` }] : []),
+    ...(can(session, 'contacts') ? [{ key: 'kontakt', label: contactCmd, sub: t('Kontakt als Karte teilen'), insert: `${contactCmd} ` }] : []),
     { key: 'agent', label: '/agent', sub: t('HyperLevel Agent fragen'), insert: '/agent ' },
   ];
 
